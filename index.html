@@ -53,17 +53,6 @@
     }
     .mode-indicator { display: flex; align-items: center; gap: 8px; font-weight: 600; }
     .mode-dot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; }
-    .mode-switch-btn {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mode-switch-btn:hover { background: #334155; }
 
     /* 通用组件 */
     .btn {
@@ -230,38 +219,59 @@
       color: #fff;
       border-bottom: 1px solid #1e293b;
     }
+    .sidebar-heading { position: relative; }
+    .sidebar-toggle { display: none; }
+    #adminSidebarNav { padding: 10px 12px 16px; }
+    .nav-group + .nav-group { margin-top: 4px; }
     .nav-group-btn {
       width: 100%;
+      min-height: 40px;
       background: transparent;
-      border: none;
-      color: #94a3b8;
-      padding: 11px 16px;
+      border: 0;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      text-align: left;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .nav-group-btn:hover { color: #fff; background: var(--sidebar-hover); }
-    .nav-items { display: flex; flex-direction: column; }
+    .nav-group-btn:hover, .nav-group-btn[aria-expanded="true"] { background: var(--sidebar-hover); color: #fff; }
+    .nav-chevron { color: #94a3b8; font-size: 12px; }
+    .nav-items {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 4px 0 8px 12px;
+      padding-left: 8px;
+      border-left: 1px solid #475569;
+    }
+    .nav-items[hidden] { display: none; }
     .nav-item {
+      min-height: 36px;
       background: transparent;
-      border: none;
+      border: 0;
+      border-radius: 6px;
       color: #cbd5e1;
       text-align: left;
-      padding: 9px 16px 9px 30px;
+      padding: 7px 8px;
       font-size: 13px;
       cursor: pointer;
       border-left: 3px solid transparent;
     }
     .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
     .nav-item.active {
-      background: rgba(37, 99, 235, 0.2);
+      background: rgba(37, 99, 235, 0.24);
       color: #fff;
-      border-left-color: #3b82f6;
+      border-left-color: #60a5fa;
       font-weight: 600;
     }
+    .nav-item-danger { color: #fca5a5; }
+    .sidebar button:focus-visible { outline: 2px solid #93c5fd; outline-offset: -2px; }
 
     .admin-main {
       flex: 1;
@@ -441,6 +451,24 @@
     @media (max-width: 768px) {
       #adminApp { flex-direction: column; }
       .sidebar { width: 100%; }
+      .sidebar-brand { padding-right: 100px; }
+      .sidebar-toggle {
+        display: block;
+        position: absolute;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 7px 10px;
+        border: 1px solid #475569;
+        border-radius: 6px;
+        background: var(--sidebar-hover);
+        color: #f8fafc;
+        font: inherit;
+        cursor: pointer;
+      }
+      .sidebar[data-menu-open="false"] #adminSidebarNav { display: none; }
+      .mode-switcher-bar { height: auto; min-height: 44px; padding: 6px 12px; }
+      .mode-indicator { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -454,10 +482,6 @@
       <span class="mode-dot"></span>
       <span>【运营端 · 独立管理后台】</span>
       <span class="badge badge-blue" style="margin-left:6px;">仅管理员链接 #admin 可访问</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;">
-      <button id="topResetBtn" class="mode-switch-btn" type="button">重置演示数据</button>
-      <button id="adminLogoutBtn" class="mode-switch-btn" style="background:#dc2626;border-color:#ef4444;" type="button">退出后台</button>
     </div>
   </header>
 
@@ -505,9 +529,12 @@
 
   <!-- ==================== 运营端（我的个人工作台） ==================== -->
   <div id="adminApp" class="hidden">
-    <aside class="sidebar">
-      <div class="sidebar-brand">智亿勇爆 · 运营工作台</div>
-      <nav id="adminSidebarNav"></nav>
+    <aside class="sidebar" id="adminSidebar" data-menu-open="false">
+      <div class="sidebar-heading">
+        <div class="sidebar-brand">智亿勇爆 · 运营工作台</div>
+        <button id="adminMenuToggle" class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="adminSidebarNav">后台菜单</button>
+      </div>
+      <nav id="adminSidebarNav" aria-label="运营后台菜单"></nav>
     </aside>
     <main class="admin-main">
       <header class="admin-header">
@@ -882,12 +909,13 @@
       renderMode();
     });
 
-    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+    function logoutAdmin() {
       state.auth.adminAuthed = false;
       saveState();
       showToast('已退出运营后台');
+      setAdminMenuOpen(false);
       renderMode();
-    });
+    }
 
     document.getElementById('clientCardLoginForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -918,7 +946,6 @@
       showToast('已重置演示数据', 'success');
       renderMode();
     }
-    document.getElementById('topResetBtn').addEventListener('click', resetDemoData);
 
     // ==================== 4. 运营端菜单与视图 ====================
     const ADMIN_MENU = [
@@ -926,7 +953,11 @@
       { group: 'templates', label: '模板管理', items: [{ id: 'tpl-list', label: '模板列表' }, { id: 'tpl-config', label: '首尾锁定配置' }] },
       { group: 'audit', label: '生成与导出审计', items: [{ id: 'records', label: '导出审计记录' }] },
       { group: 'cards', label: '卡密与访问管理', items: [{ id: 'card-keys', label: '卡密生成与管控' }] },
-      { group: 'system', label: '权限与安全策略', items: [{ id: 'settings', label: '策略与安全说明' }] }
+      { group: 'system', label: '权限与安全策略', items: [{ id: 'settings', label: '策略与安全说明' }] },
+      { group: 'actions', label: '后台操作', items: [
+        { id: 'reset-demo', label: '重置演示数据', action: resetDemoData, danger: true },
+        { id: 'admin-logout', label: '退出后台', action: logoutAdmin }
+      ] }
     ];
 
     function setAdminHeader(bc, title, actionsHtml = '') {
@@ -935,35 +966,78 @@
       document.getElementById('adminHeaderActions').innerHTML = actionsHtml;
     }
 
+    const adminSidebar = document.getElementById('adminSidebar');
+    const adminMenuToggle = document.getElementById('adminMenuToggle');
+    const adminSidebarNav = document.getElementById('adminSidebarNav');
+
+    function setAdminMenuOpen(open) {
+      adminSidebar.dataset.menuOpen = String(open);
+      adminMenuToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    adminMenuToggle.addEventListener('click', () => {
+      setAdminMenuOpen(adminSidebar.dataset.menuOpen !== 'true');
+    });
+
+    adminSidebarNav.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+
+      if (button.dataset.group) {
+        const group = button.dataset.group;
+        const open = !state.expandedGroups[group];
+        state.expandedGroups[group] = open;
+        saveState();
+        button.setAttribute('aria-expanded', String(open));
+        button.querySelector('.nav-chevron').textContent = open ? '▾' : '▸';
+        document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
+        return;
+      }
+
+      const item = ADMIN_MENU.flatMap(group => group.items).find(item => item.id === button.dataset.item);
+      if (!item) return;
+      if (item.action) {
+        item.action();
+        return;
+      }
+
+      setAdminView(item.id);
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        setAdminMenuOpen(false);
+        adminMenuToggle.focus();
+      } else {
+        adminSidebarNav.querySelector('[aria-current="page"]').focus();
+      }
+    });
+
     function setAdminView(viewId) {
       state.adminView = viewId;
+      const group = ADMIN_MENU.find(group => group.items.some(item => !item.action && item.id === viewId));
+      if (group) state.expandedGroups[group.group] = true;
       saveState();
       renderAdminSidebar();
       renderAdminView();
     }
 
-    function toggleNavGroup(group) {
-      state.expandedGroups[group] = !state.expandedGroups[group];
-      renderAdminSidebar();
-    }
-
     function renderAdminSidebar() {
-      const nav = document.getElementById('adminSidebarNav');
-      nav.innerHTML = ADMIN_MENU.map(g => `
-        <div>
-          <button class="nav-group-btn" type="button" onclick="toggleNavGroup('${g.group}')">
-            <span>${g.label}</span>
-            <span>${state.expandedGroups[g.group] ? '▾' : '▸'}</span>
-          </button>
-          ${state.expandedGroups[g.group] ? `
-            <div class="nav-items">
-              ${g.items.map(it => `
-                <button class="nav-item ${state.adminView === it.id ? 'active' : ''}" type="button" onclick="setAdminView('${it.id}')">${it.label}</button>
-              `).join('')}
+      adminSidebarNav.innerHTML = ADMIN_MENU.map(group => {
+        const open = Boolean(state.expandedGroups[group.group]);
+        const panelId = 'admin-nav-' + group.group;
+        return `
+          <div class="nav-group">
+            <button class="nav-group-btn" type="button" data-group="${group.group}" aria-expanded="${open}" aria-controls="${panelId}">
+              <span>${group.label}</span>
+              <span class="nav-chevron" aria-hidden="true">${open ? '▾' : '▸'}</span>
+            </button>
+            <div id="${panelId}" class="nav-items" ${open ? '' : 'hidden'}>
+              ${group.items.map(item => {
+                const active = !item.action && state.adminView === item.id;
+                return `<button class="nav-item${active ? ' active' : ''}${item.danger ? ' nav-item-danger' : ''}" type="button" data-item="${item.id}" ${active ? 'aria-current="page"' : ''}>${item.label}</button>`;
+              }).join('')}
             </div>
-          ` : ''}
-        </div>
-      `).join('');
+          </div>
+        `;
+      }).join('');
     }
 
     function renderAdminView() {
