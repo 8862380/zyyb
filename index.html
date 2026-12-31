@@ -205,32 +205,39 @@
       min-height: calc(100vh - 44px);
     }
     .sidebar {
-      width: 240px;
+      position: sticky;
+      top: 44px;
+      align-self: flex-start;
+      width: 248px;
+      height: calc(100dvh - 44px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: var(--sidebar-bg);
       color: #cbd5e1;
-      display: flex;
-      flex-direction: column;
+      border-right: 1px solid #263449;
       flex-shrink: 0;
     }
-    .sidebar-brand {
+    .sidebar-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       padding: 18px 16px;
-      font-size: 16px;
-      font-weight: 800;
-      color: #fff;
-      border-bottom: 1px solid #1e293b;
+      border-bottom: 1px solid #263449;
     }
-    .sidebar-heading { position: relative; }
-    .sidebar-toggle { display: none; }
-    #adminSidebarNav { padding: 10px 12px 16px; }
+    .sidebar-brand { min-width: 0; color: #f8fafc; font-size: 15px; font-weight: 750; }
+    .sidebar-toggle, .sidebar-close, .sidebar-scrim { display: none; }
+    #adminSidebarNav { padding: 12px; }
     .nav-group + .nav-group { margin-top: 4px; }
+    .nav-group:last-child { margin-top: 12px; padding-top: 12px; border-top: 1px solid #263449; }
     .nav-group-btn {
       width: 100%;
       min-height: 40px;
-      background: transparent;
+      padding: 8px 10px;
       border: 0;
       border-radius: 8px;
+      background: transparent;
       color: #e2e8f0;
-      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -246,32 +253,32 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
-      margin: 4px 0 8px 12px;
+      margin: 4px 0 8px 14px;
       padding-left: 8px;
       border-left: 1px solid #475569;
     }
     .nav-items[hidden] { display: none; }
     .nav-item {
       min-height: 36px;
-      background: transparent;
+      padding: 7px 9px;
       border: 0;
+      border-left: 3px solid transparent;
       border-radius: 6px;
+      background: transparent;
       color: #cbd5e1;
       text-align: left;
-      padding: 7px 8px;
       font-size: 13px;
       cursor: pointer;
-      border-left: 3px solid transparent;
     }
     .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
     .nav-item.active {
-      background: rgba(37, 99, 235, 0.24);
+      background: #1d3769;
       color: #fff;
       border-left-color: #60a5fa;
-      font-weight: 600;
+      font-weight: 700;
     }
     .nav-item-danger { color: #fca5a5; }
-    .sidebar button:focus-visible { outline: 2px solid #93c5fd; outline-offset: -2px; }
+    .sidebar button:focus-visible, .sidebar-toggle:focus-visible { outline: 2px solid #93c5fd; outline-offset: -2px; }
 
     .admin-main {
       flex: 1;
@@ -449,26 +456,55 @@
     .hidden { display: none !important; }
 
     @media (max-width: 768px) {
-      #adminApp { flex-direction: column; }
-      .sidebar { width: 100%; }
-      .sidebar-brand { padding-right: 100px; }
-      .sidebar-toggle {
-        display: block;
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        padding: 7px 10px;
+      .mode-switcher-bar { height: auto; min-height: 44px; padding: 6px 12px; gap: 10px; }
+      .mode-indicator { flex-wrap: wrap; }
+      .mode-indicator .badge { display: none; }
+      .sidebar-toggle, .sidebar-close {
+        display: inline-flex;
+        min-height: 36px;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 5px 9px;
         border: 1px solid #475569;
-        border-radius: 6px;
+        border-radius: 7px;
         background: var(--sidebar-hover);
         color: #f8fafc;
         font: inherit;
+        white-space: nowrap;
         cursor: pointer;
       }
-      .sidebar[data-menu-open="false"] #adminSidebarNav { display: none; }
-      .mode-switcher-bar { height: auto; min-height: 44px; padding: 6px 12px; }
-      .mode-indicator { flex-wrap: wrap; }
+      .sidebar-close { min-width: 36px; font-size: 20px; line-height: 1; }
+      .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 120;
+        width: min(290px, calc(100vw - 36px));
+        height: auto;
+        box-shadow: 12px 0 30px #02061733;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform 180ms ease, visibility 0s linear 180ms;
+      }
+      .sidebar[data-menu-open="true"] {
+        transform: translateX(0);
+        visibility: visible;
+        transition-delay: 0s;
+      }
+      .sidebar-scrim:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 110;
+        background: #02061788;
+      }
+      body.admin-menu-open { overflow: hidden; }
+      .admin-header { padding: 14px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sidebar { transition: none; }
     }
   </style>
 </head>
@@ -478,6 +514,7 @@
 
   <!-- 顶部仅在已登录运营后台时显示（客户端完全隐藏） -->
   <header id="adminTopBar" class="mode-switcher-bar hidden">
+    <button id="adminMenuToggle" class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span> 菜单</button>
     <div class="mode-indicator">
       <span class="mode-dot"></span>
       <span>【运营端 · 独立管理后台】</span>
@@ -531,12 +568,13 @@
   <div id="adminApp" class="hidden">
     <aside class="sidebar" id="adminSidebar" data-menu-open="false">
       <div class="sidebar-heading">
-        <div class="sidebar-brand">智亿勇爆 · 运营工作台</div>
-        <button id="adminMenuToggle" class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="adminSidebarNav">后台菜单</button>
+        <div id="adminSidebarTitle" class="sidebar-brand">智亿勇爆 · 运营工作台</div>
+        <button id="adminMenuClose" class="sidebar-close" type="button" aria-label="关闭菜单">×</button>
       </div>
       <nav id="adminSidebarNav" aria-label="运营后台菜单"></nav>
     </aside>
-    <main class="admin-main">
+    <div id="adminMenuScrim" class="sidebar-scrim" hidden></div>
+    <main id="adminMain" class="admin-main">
       <header class="admin-header">
         <div>
           <div id="adminBreadcrumb" class="admin-breadcrumb">模板管理 / 模板列表</div>
@@ -868,6 +906,7 @@
 
     function renderMode() {
       const adminRoute = isAdminRoute();
+      if (!adminRoute) setAdminMenuOpen(false);
       document.getElementById('adminTopBar').classList.add('hidden');
       document.getElementById('adminLoginView').classList.add('hidden');
       document.getElementById('clientLoginView').classList.add('hidden');
@@ -915,6 +954,7 @@
       showToast('已退出运营后台');
       setAdminMenuOpen(false);
       renderMode();
+      document.getElementById('adminPwdInput').focus();
     }
 
     document.getElementById('clientCardLoginForm').addEventListener('submit', (e) => {
@@ -968,15 +1008,61 @@
 
     const adminSidebar = document.getElementById('adminSidebar');
     const adminMenuToggle = document.getElementById('adminMenuToggle');
+    const adminMenuClose = document.getElementById('adminMenuClose');
+    const adminMenuScrim = document.getElementById('adminMenuScrim');
     const adminSidebarNav = document.getElementById('adminSidebarNav');
+    const adminMain = document.getElementById('adminMain');
+    const adminTopBar = document.getElementById('adminTopBar');
+    const compactAdmin = window.matchMedia('(max-width: 768px)');
 
     function setAdminMenuOpen(open) {
       adminSidebar.dataset.menuOpen = String(open);
       adminMenuToggle.setAttribute('aria-expanded', String(open));
+      adminMenuScrim.hidden = !open;
+      document.body.classList.toggle('admin-menu-open', open);
+      adminMain.inert = open;
+      adminTopBar.inert = open;
+      adminSidebar.inert = compactAdmin.matches && !open;
+      if (open) {
+        adminSidebar.setAttribute('role', 'dialog');
+        adminSidebar.setAttribute('aria-modal', 'true');
+        adminSidebar.setAttribute('aria-labelledby', 'adminSidebarTitle');
+        adminMenuClose.focus();
+      } else {
+        adminSidebar.removeAttribute('role');
+        adminSidebar.removeAttribute('aria-modal');
+        adminSidebar.removeAttribute('aria-labelledby');
+      }
     }
 
-    adminMenuToggle.addEventListener('click', () => {
-      setAdminMenuOpen(adminSidebar.dataset.menuOpen !== 'true');
+    function dismissAdminMenu() {
+      setAdminMenuOpen(false);
+      adminMenuToggle.focus();
+    }
+
+    adminMenuToggle.addEventListener('click', () => setAdminMenuOpen(true));
+    adminMenuClose.addEventListener('click', dismissAdminMenu);
+    adminMenuScrim.addEventListener('click', dismissAdminMenu);
+    compactAdmin.addEventListener('change', () => setAdminMenuOpen(false));
+    setAdminMenuOpen(false);
+
+    adminSidebar.addEventListener('keydown', (event) => {
+      if (adminSidebar.dataset.menuOpen !== 'true') return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        dismissAdminMenu();
+      } else if (event.key === 'Tab') {
+        const buttons = Array.from(adminSidebar.querySelectorAll('button')).filter(button => button.getClientRects().length);
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && event.target === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     });
 
     adminSidebarNav.addEventListener('click', (event) => {
@@ -998,13 +1084,15 @@
       if (!item) return;
       if (item.action) {
         item.action();
+        if (item.action === resetDemoData) {
+          adminSidebarNav.querySelector('[data-group="actions"]').focus();
+        }
         return;
       }
 
       setAdminView(item.id);
-      if (window.matchMedia('(max-width: 768px)').matches) {
-        setAdminMenuOpen(false);
-        adminMenuToggle.focus();
+      if (compactAdmin.matches) {
+        dismissAdminMenu();
       } else {
         adminSidebarNav.querySelector('[aria-current="page"]').focus();
       }
