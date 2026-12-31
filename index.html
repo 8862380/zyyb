@@ -862,17 +862,112 @@
 
     let state = loadState();
     let isClientBusy = false;
+    let sharedRotationPhotos = [];
+    let photoDatabase;
+    const photoPreviews = new WeakMap();
+    const libraryPages = { DRAFT: 0, PUBLISHED: 0 };
+    const PHOTO_PAGE_SIZE = 36;
+    const RASTER_TYPES = /^image\/(?:jpeg|png|webp|gif|avif|bmp)$/i;
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    function escapeAssetText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
     }
 
-    function getAssetById(id) { return state.assets.find(a => a.id === id); }
+    function photoStore(mode, operation) {
+      photoDatabase ??= new Promise((resolve, reject) => {
+        const request = indexedDB.open('zyyb-photo-library', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('photos');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      }).catch(error => {
+        photoDatabase = undefined;
+        throw error;
+      });
+      return photoDatabase.then(db => new Promise((resolve, reject) => {
+        const transaction = db.transaction('photos', mode);
+        const request = operation(transaction.objectStore('photos'));
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error);
+      }));
+    }
+
+    function assetImageSource(asset) {
+      return asset.storedPhoto
+        ? `data-photo-id="${escapeAssetText(asset.id)}"`
+        : `src="${escapeAssetText(asset.url)}"`;
+    }
+
+    function renderStoredPhotos(container) {
+      const previous = photoPreviews.get(container);
+      previous?.forEach(url => URL.revokeObjectURL(url));
+      const current = [];
+      photoPreviews.set(container, current);
+      for (const img of container.querySelectorAll('img[data-photo-id]')) {
+        photoStore('readonly', store => store.get(img.dataset.photoId)).then(blob => {
+          if (!blob || !img.isConnected || photoPreviews.get(container) !== current) return;
+          const url = URL.createObjectURL(blob);
+          current.push(url);
+          img.src = url;
+        }).catch(() => {});
+      }
+    }
+
+    function readPhotoDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function loadSharedRotationLibrary() {
+      try {
+        const response = await fetch('./rotation-library.json', { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+        if (!response.ok) return;
+        const library = await response.json();
+        if (library.version !== 1 || !Array.isArray(library.assets)) return;
+        const ids = new Set();
+        sharedRotationPhotos = library.assets.filter(asset => {
+          if (!asset || !/^AST-[a-z0-9-]+$/i.test(asset.id) || ids.has(asset.id)
+            || typeof asset.name !== 'string' || typeof asset.url !== 'string') return false;
+          const valid = /^media\/[a-z0-9][a-z0-9._-]*\.(?:jpe?g|png|webp|gif|avif|bmp)$/i.test(asset.url)
+            || /^data:image\/(?:jpeg|png|webp|gif|avif|bmp);base64,[a-z0-9+/=]+$/i.test(asset.url);
+          if (valid) ids.add(asset.id);
+          return valid;
+        }).map(({ id, name, url }) => ({ id, name, url, tag: '动态池', status: 'PUBLISHED' }));
+      } catch (error) {
+        if (!isAdminRoute() && state.auth?.clientCardCode) {
+          showToast('共享素材库暂时无法加载', 'warning');
+        }
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (error) {
+        showToast('浏览器存储已满或不可用，改动未保存', 'error');
+        return false;
+      }
+    }
+
+    function getAssetById(id) {
+      return state.assets.find(a => a.id === id) || sharedRotationPhotos.find(a => a.id === id);
+    }
     function getPublishedAssets() { return state.assets.filter(a => a.status === 'PUBLISHED'); }
     function getPublishedTemplates() { return state.templates.filter(t => t.status === 'PUBLISHED'); }
     function getTemplatePoolAssets(tpl) {
       const locked = new Set([...(tpl.headAssetIds || []), tpl.tailAssetId]);
-      return getPublishedAssets().filter(a => !locked.has(a.id) && (!tpl.poolTag || a.tag === tpl.poolTag));
+      const matches = a => !locked.has(a.id) && (!tpl.poolTag || a.tag === tpl.poolTag);
+      const published = getPublishedAssets().filter(matches);
+      const imported = published.filter(a => !/^AST-\d{2}$/.test(a.id));
+      const uploaded = new Map(sharedRotationPhotos.filter(matches).map(a => [a.id, a]));
+      for (const a of imported) uploaded.set(a.id, a);
+      return uploaded.size ? [...uploaded.values()] : published;
     }
 
     // ==================== 3. 路由与双端安全隔离 ====================
@@ -976,7 +1071,15 @@
       renderMode();
     });
 
-    function resetDemoData() {
+    async function resetDemoData() {
+      try {
+        await photoStore('readwrite', store => store.clear());
+      } catch (error) {
+        showToast('无法重置照片库，请稍后重试', 'error');
+        return;
+      }
+      libraryPages.DRAFT = 0;
+      libraryPages.PUBLISHED = 0;
       const keepAdmin = !!state.auth?.adminAuthed;
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_STORAGE_KEY);
@@ -989,7 +1092,7 @@
 
     // ==================== 4. 运营端菜单与视图 ====================
     const ADMIN_MENU = [
-      { group: 'assets', label: '素材库管理', items: [{ id: 'import', label: '导入素材（去重）' }, { id: 'drafts', label: '草稿库' }, { id: 'published', label: '已发布素材' }] },
+      { group: 'assets', label: '素材库管理', items: [{ id: 'import', label: '导入素材（去重）' }, { id: 'drafts', label: '草稿库' }, { id: 'published', label: '随机换图素材库' }] },
       { group: 'templates', label: '模板管理', items: [{ id: 'tpl-list', label: '模板列表' }, { id: 'tpl-config', label: '首尾锁定配置' }] },
       { group: 'audit', label: '生成与导出审计', items: [{ id: 'records', label: '导出审计记录' }] },
       { group: 'cards', label: '卡密与访问管理', items: [{ id: 'card-keys', label: '卡密生成与管控' }] },
@@ -1083,9 +1186,14 @@
       const item = ADMIN_MENU.flatMap(group => group.items).find(item => item.id === button.dataset.item);
       if (!item) return;
       if (item.action) {
-        item.action();
         if (item.action === resetDemoData) {
-          adminSidebarNav.querySelector('[data-group="actions"]').focus();
+          button.disabled = true;
+          resetDemoData().finally(() => {
+            button.disabled = false;
+            adminSidebarNav.querySelector('[data-group="actions"]').focus();
+          });
+        } else {
+          item.action();
         }
         return;
       }
@@ -1141,106 +1249,177 @@
         case 'settings': renderSettingsView(el); break;
         default: renderTemplateListView(el);
       }
+      renderStoredPhotos(el);
     }
 
     // 4.1 导入素材
     function renderImportView(el) {
-      setAdminHeader('素材库管理 / 导入素材（去重）', '导入素材（SHA256 去重）');
+      setAdminHeader('素材库管理 / 导入素材（去重）', '批量导入照片');
       el.innerHTML = `
         <div class="card" style="max-width:640px;display:flex;flex-direction:column;gap:14px;">
-          <p style="font-size:13px;color:var(--text-muted);">上传本地图片后自动计算模拟 SHA256 哈希去重，默认进入「草稿库」，审核发布后客户可见。</p>
-          <input id="fileUploadInput" type="file" accept="image/*" multiple class="input" />
-          <div style="display:flex;gap:10px;align-items:center;">
-            <label style="font-size:13px;font-weight:600;">分组标签：</label>
-            <select id="uploadTagSelect" class="select" style="width:160px;">
-              <option value="动态池">动态池（中间轮换）</option>
-              <option value="首尾锁定">首尾锁定</option>
-            </select>
-          </div>
-          <button id="btnDoUpload" class="btn btn-primary" type="button">校验并导入到草稿库</button>
+          <p style="font-size:13px;color:var(--text-muted);">轮换照片导入后直接进入素材库。客户生成拼图时会从库里随机抽取中间照片。</p>
+          <label for="fileUploadInput">选择照片</label>
+          <input id="fileUploadInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" multiple class="input" />
+          <label for="uploadTagSelect">照片用途</label>
+          <select id="uploadTagSelect" class="select">
+            <option value="动态池">中间轮换</option>
+            <option value="首尾锁定">首图或尾图（先存为草稿）</option>
+          </select>
+          <button id="btnDoUpload" class="btn btn-primary" type="button">导入照片</button>
+          <p id="uploadProgress" role="status"></p>
         </div>
       `;
-      document.getElementById('btnDoUpload').addEventListener('click', async () => {
+      document.getElementById('btnDoUpload').addEventListener('click', async event => {
         const files = Array.from(document.getElementById('fileUploadInput').files || []);
         if (!files.length) return showToast('请先选择图片文件', 'warning');
         const tag = document.getElementById('uploadTagSelect').value;
-        let added = 0, dup = 0;
-        for (const f of files) {
-          const hash = fakeSha256(f.name + '_' + f.size);
-          if (state.assets.some(a => a.sha256 === hash)) { dup++; continue; }
-          const dataUrl = await new Promise(res => {
-            const r = new FileReader();
-            r.onload = () => res(r.result);
-            r.readAsDataURL(f);
-          });
-          state.assets.unshift({
-            id: `AST-${Date.now().toString().slice(-4)}-${Math.floor(Math.random()*90+10)}`,
-            name: f.name.replace(/\.[^.]+$/, ''),
-            status: 'DRAFT',
-            tag,
-            mime: f.type,
-            sha256: hash,
-            exifOrientation: 1,
-            url: dataUrl,
-            createdAt: nowTimeStr()
-          });
-          added++;
+        const status = tag === '动态池' ? 'PUBLISHED' : 'DRAFT';
+        const progress = document.getElementById('uploadProgress');
+        const button = event.currentTarget;
+        button.disabled = true;
+        const knownHashes = new Set(state.assets.map(asset => asset.sha256));
+        let added = 0, duplicates = 0, failed = 0;
+        for (const [index, file] of files.entries()) {
+          progress.textContent = `正在处理 ${index + 1} / ${files.length}`;
+          try {
+            if (!RASTER_TYPES.test(file.type) || !file.size) throw Error('Unsupported photo');
+            const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+            const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+            if (knownHashes.has(hash) || knownHashes.has(fakeSha256(file.name + '_' + file.size))) {
+              duplicates++;
+              continue;
+            }
+            const id = `AST-${hash}`;
+            await photoStore('readwrite', store => store.put(file, id));
+            state.assets.unshift({
+              id, name: file.name.replace(/\.[^.]+$/, '').trim() || '照片',
+              status, tag, mime: file.type, sha256: hash, storedPhoto: true, createdAt: nowTimeStr()
+            });
+            if (!saveState()) {
+              state.assets = state.assets.filter(asset => asset.id !== id);
+              await photoStore('readwrite', store => store.delete(id));
+              throw Error('Unable to save photo metadata');
+            }
+            knownHashes.add(hash);
+            added++;
+          } catch (error) {
+            failed++;
+          }
         }
-        saveState();
-        showToast(`导入完成：新增 ${added} 张草稿，去重拦截 ${dup} 张`, added > 0 ? 'success' : 'warning');
-        if (added > 0) setAdminView('drafts');
+        button.disabled = false;
+        progress.textContent = `导入 ${added} 张，重复 ${duplicates} 张，失败 ${failed} 张`;
+        showToast(progress.textContent, failed ? 'warning' : 'success');
+        if (added && state.adminView === 'import') {
+          libraryPages[status] = 0;
+          setAdminView(status === 'PUBLISHED' ? 'published' : 'drafts');
+        }
       });
     }
 
-    // 4.2 草稿库
     function renderDraftsView(el) {
-      const drafts = state.assets.filter(a => a.status === 'DRAFT');
-      setAdminHeader('素材库管理 / 草稿库', `草稿库（${drafts.length} 张）`);
-      if (!drafts.length) { el.innerHTML = `<div class="card">暂无草稿素材。</div>`; return; }
-      el.innerHTML = `<div class="asset-grid">${drafts.map(a => `
-        <div class="asset-card">
-          <img class="asset-thumb" src="${a.url}" alt="${a.name}" />
-          <div class="asset-body">
-            <strong>${a.name}</strong>
-            <span class="mono" style="color:var(--text-muted);">${a.id} · ${a.tag}</span>
-            <div style="display:flex;gap:6px;margin-top:4px;">
-              <button class="btn btn-success btn-sm" style="flex:1;" onclick="publishAsset('${a.id}')">发布</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteAsset('${a.id}')">删</button>
-            </div>
-          </div>
-        </div>
-      `).join('')}</div>`;
+      renderPhotoLibrary(el, 'DRAFT');
     }
 
-    // 4.3 已发布素材
     function renderPublishedView(el) {
-      const pub = getPublishedAssets();
-      setAdminHeader('素材库管理 / 已发布素材', `已发布素材（${pub.length} 张 · 客户只读）`);
-      el.innerHTML = `<div class="asset-grid">${pub.map(a => `
-        <div class="asset-card">
-          <img class="asset-thumb" src="${a.url}" alt="${a.name}" />
-          <div class="asset-body">
-            <strong>${a.name}</strong>
-            <span class="badge ${a.tag === '动态池' ? 'badge-blue' : 'badge-gray'}">${a.tag}</span>
-            <div style="display:flex;gap:6px;margin-top:4px;">
-              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="unpublishAsset('${a.id}')">下架至草稿</button>
-            </div>
-          </div>
-        </div>
-      `).join('')}</div>`;
+      renderPhotoLibrary(el, 'PUBLISHED');
     }
 
-    window.publishAsset = (id) => {
-      const a = getAssetById(id); if (!a) return;
-      a.status = 'PUBLISHED'; saveState(); showToast(`已发布 ${a.name}`, 'success'); renderAdminView();
-    };
-    window.unpublishAsset = (id) => {
-      const a = getAssetById(id); if (!a) return;
-      a.status = 'DRAFT'; saveState(); showToast(`已下架 ${a.name}`); renderAdminView();
-    };
-    window.deleteAsset = (id) => {
-      state.assets = state.assets.filter(a => a.id !== id); saveState(); showToast('已删除素材'); renderAdminView();
-    };
+    function renderPhotoLibrary(el, status) {
+      const isPublished = status === 'PUBLISHED';
+      const assets = state.assets.filter(asset => asset.status === status);
+      const rotation = assets.filter(asset => asset.tag === '动态池' && !/^AST-\d{2}$/.test(asset.id));
+      const title = isPublished ? '随机换图素材库' : '草稿库';
+      setAdminHeader(`素材库管理 / ${title}`, title);
+      const totalPages = Math.max(1, Math.ceil(assets.length / PHOTO_PAGE_SIZE));
+      const page = libraryPages[status] = Math.min(libraryPages[status], totalPages - 1);
+      const visible = assets.slice(page * PHOTO_PAGE_SIZE, (page + 1) * PHOTO_PAGE_SIZE);
+      el.innerHTML = `
+        <div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+          <span>${isPublished ? `本机轮换照片 ${rotation.length} 张 · 已发布素材 ${assets.length} 张` : `草稿 ${assets.length} 张`}</span>
+          <button id="libraryImport" class="btn btn-primary btn-sm" type="button">导入照片</button>
+          ${isPublished ? `<button id="exportRotationLibrary" class="btn btn-outline btn-sm" type="button" ${rotation.length ? '' : 'disabled'}>导出轮换素材包</button>` : ''}
+          ${isPublished ? '<small style="color:var(--text-muted);">将素材包发布到网站后，其他设备也能使用这些照片。</small>' : ''}
+        </div>
+        ${visible.length ? `<div class="asset-grid">${visible.map(a => `
+          <div class="asset-card">
+            <img class="asset-thumb" ${assetImageSource(a)} alt="${escapeAssetText(a.name)}" loading="lazy" />
+            <div class="asset-body">
+              <strong>${escapeAssetText(a.name)}</strong>
+              <span class="badge ${a.tag === '动态池' ? 'badge-blue' : 'badge-gray'}">${escapeAssetText(a.tag)}</span>
+              <div style="display:flex;gap:6px;margin-top:4px;">
+                ${isPublished
+                  ? `<button class="btn btn-outline btn-sm" type="button" data-asset-action="draft" data-id="${escapeAssetText(a.id)}">下架至草稿</button>`
+                  : `<button class="btn btn-success btn-sm" type="button" data-asset-action="publish" data-id="${escapeAssetText(a.id)}">发布</button>
+                     <button class="btn btn-danger btn-sm" type="button" data-asset-action="delete" data-id="${escapeAssetText(a.id)}">删除</button>`}
+              </div>
+            </div>
+          </div>`).join('')}</div>` : '<div class="card">暂无素材。</div>'}
+        ${totalPages > 1 ? `<div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0;">
+          <button id="photoPrevPage" class="btn btn-outline btn-sm" type="button" ${page === 0 ? 'disabled' : ''}>上一页</button>
+          <span>第 ${page + 1} / ${totalPages} 页</span>
+          <button id="photoNextPage" class="btn btn-outline btn-sm" type="button" ${page + 1 === totalPages ? 'disabled' : ''}>下一页</button>
+        </div>` : ''}
+      `;
+      el.querySelector('#libraryImport').onclick = () => setAdminView('import');
+      el.querySelectorAll('[data-asset-action]').forEach(button => {
+        button.onclick = () => updateLibraryAsset(button.dataset.id, button.dataset.assetAction);
+      });
+      for (const [selector, step] of [['#photoPrevPage', -1], ['#photoNextPage', 1]]) {
+        const button = el.querySelector(selector);
+        if (button) button.onclick = () => {
+          libraryPages[status] += step;
+          renderAdminView();
+        };
+      }
+      const exportButton = el.querySelector('#exportRotationLibrary');
+      if (exportButton) exportButton.onclick = () => exportRotationLibrary(rotation, exportButton);
+    }
+
+    function updateLibraryAsset(id, action) {
+      const asset = state.assets.find(item => item.id === id);
+      if (!asset) return;
+      const previous = state.assets;
+      const status = action === 'publish' ? 'PUBLISHED' : 'DRAFT';
+      state.assets = action === 'delete'
+        ? previous.filter(item => item.id !== id)
+        : previous.map(item => item.id === id ? { ...item, status } : item);
+      if (!saveState()) {
+        state.assets = previous;
+        return;
+      }
+      if (action === 'delete' && asset.storedPhoto) {
+        photoStore('readwrite', store => store.delete(id)).catch(() => {});
+      }
+      showToast(action === 'delete' ? '已删除素材' : action === 'publish' ? '已发布素材' : '已下架素材');
+      renderAdminView();
+    }
+
+    async function exportRotationLibrary(photos, button) {
+      button.disabled = true;
+      try {
+        const parts = ['{"version":1,"assets":['];
+        for (const [index, photo] of photos.entries()) {
+          const blob = photo.storedPhoto ? await photoStore('readonly', store => store.get(photo.id)) : null;
+          const url = blob ? await readPhotoDataUrl(blob) : photo.url;
+          if (!url || !/^data:image\/(?:jpeg|png|webp|gif|avif|bmp);base64,/i.test(url)) {
+            throw Error('Missing or unsupported photo');
+          }
+          if (index) parts.push(',');
+          parts.push(JSON.stringify({ id: photo.id, name: photo.name, url }));
+        }
+        parts.push(']}');
+        const link = document.createElement('a');
+        link.download = 'rotation-library.json';
+        link.href = URL.createObjectURL(new Blob(parts, { type: 'application/json' }));
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        showToast(`已导出 ${photos.length} 张轮换照片`, 'success');
+      } catch (error) {
+        showToast('无法导出素材包，请检查照片是否仍可预览', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
 
     // 4.4 模板列表
     function renderTemplateListView(el) {
@@ -1270,9 +1449,9 @@
                     <td><strong>${t.name}</strong> ${t.isDefault ? '<span class="badge badge-blue">默认</span>' : ''}<br/><span class="badge badge-gray">${t.category}</span></td>
                     <td>
                       <div class="strip-thumbs">
-                        ${heads.map(a => `<img class="strip-thumb" src="${a.url}" title="首:${a.name}" />`).join('')}
+                        ${heads.map(a => `<img class="strip-thumb" ${assetImageSource(a)} title="首:${escapeAssetText(a.name)}" />`).join('')}
                         <span style="font-size:11px;color:var(--text-muted);">→中${t.middleCount}→</span>
-                        ${tail ? `<img class="strip-thumb" src="${tail.url}" title="尾:${tail.name}" />` : ''}
+                        ${tail ? `<img class="strip-thumb" ${assetImageSource(tail)} title="尾:${escapeAssetText(tail.name)}" />` : ''}
                       </div>
                     </td>
                     <td class="mono">换 ${t.middleCount} 张</td>
@@ -1315,7 +1494,8 @@
     // 4.5 首尾锁定配置
     function renderTemplateConfigView(el) {
       const tpl = state.templates.find(t => t.id === state.editingTemplateId) || state.templates[0];
-      const pubAssets = getPublishedAssets();
+      const fixed = new Set([...(tpl.headAssetIds || []), tpl.tailAssetId]);
+      const pubAssets = getPublishedAssets().filter(asset => asset.tag !== '动态池' || fixed.has(asset.id));
       setAdminHeader('模板管理 / 首尾锁定配置', `配置：${tpl.name}`);
       el.innerHTML = `
         <div class="card" style="max-width:680px;display:flex;flex-direction:column;gap:14px;">
@@ -1339,7 +1519,7 @@
             <div>
               <label style="font-size:12px;font-weight:700;">尾部固定图</label>
               <select id="cfgTail" class="select">
-                ${pubAssets.map(a => `<option value="${a.id}" ${tpl.tailAssetId === a.id ? 'selected' : ''}>${a.id} · ${a.name}</option>`).join('')}
+                ${pubAssets.map(a => `<option value="${a.id}" ${tpl.tailAssetId === a.id ? 'selected' : ''}>${a.id} · ${escapeAssetText(a.name)}</option>`).join('')}
               </select>
             </div>
           </div>
@@ -1348,7 +1528,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
               ${pubAssets.map(a => `
                 <label style="font-size:12px;display:flex;align-items:center;gap:4px;border:1px solid var(--border);padding:4px 8px;border-radius:6px;">
-                  <input type="checkbox" class="cfg-head-chk" value="${a.id}" ${(tpl.headAssetIds || []).includes(a.id) ? 'checked' : ''} /> ${a.name}
+                  <input type="checkbox" class="cfg-head-chk" value="${a.id}" ${(tpl.headAssetIds || []).includes(a.id) ? 'checked' : ''} /> ${escapeAssetText(a.name)}
                 </label>
               `).join('')}
             </div>
@@ -1573,6 +1753,7 @@
       } else {
         renderClientGalleryView(body, pubTpls);
       }
+      renderStoredPhotos(body);
     }
 
     function renderClientGalleryView(body, pubTpls) {
@@ -1597,9 +1778,9 @@
                   <span class="badge badge-blue">${t.category}</span>
                 </div>
                 <div class="strip-thumbs">
-                  ${heads.map(a => `<img class="strip-thumb" src="${a.url}" />`).join('')}
+                  ${heads.map(a => `<img class="strip-thumb" ${assetImageSource(a)} />`).join('')}
                   <span style="font-size:12px;font-weight:700;color:var(--primary);">[换${t.middleCount}张]</span>
-                  ${tail ? `<img class="strip-thumb" src="${tail.url}" />` : ''}
+                  ${tail ? `<img class="strip-thumb" ${assetImageSource(tail)} />` : ''}
                 </div>
                 <div style="font-size:12px;color:var(--text-muted);">首${heads.length}固定 · 尾1固定 · 动态池 ${getTemplatePoolAssets(t).length} 张</div>
               </div>
@@ -1636,13 +1817,13 @@
         <div class="collage-stage">
           <div class="collage-frame">
             <div class="collage-row" style="grid-template-columns:repeat(${heads.length || 1},1fr);">
-              ${heads.map((a, i) => `<div class="collage-slot"><img src="${a.url}" /><span class="collage-slot-tag">首图${i+1}·锁定</span></div>`).join('')}
+              ${heads.map((a, i) => `<div class="collage-slot"><img ${assetImageSource(a)} /><span class="collage-slot-tag">首图${i+1}·锁定</span></div>`).join('')}
             </div>
             <div class="collage-row" style="grid-template-columns:repeat(${mids.length === 4 ? 2 : Math.min(3, mids.length || tpl.middleCount)},1fr);">
-              ${mids.length ? mids.map((a, i) => `<div class="collage-slot"><img src="${a.url}" /><span class="collage-slot-tag mid">中${i+1}·已换</span></div>`).join('')
+              ${mids.length ? mids.map((a, i) => `<div class="collage-slot"><img ${assetImageSource(a)} /><span class="collage-slot-tag mid">中${i+1}·已换</span></div>`).join('')
                 : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">待生成中间图 ${i+1}</div>`).join('')}
             </div>
-            ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img src="${tail.url}" /><span class="collage-slot-tag">尾图·锁定</span></div></div>` : ''}
+            ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img ${assetImageSource(tail)} /><span class="collage-slot-tag">尾图·锁定</span></div></div>` : ''}
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
             <button class="btn btn-primary btn-lg" type="button" onclick="generateClientCollage(false)">一键生成拼图</button>
@@ -1655,30 +1836,50 @@
 
     function pickMiddleAssets(tpl, k) {
       const pool = getTemplatePoolAssets(tpl);
-      if (!pool.length) return [];
-      const coolIds = new Set(state.records.slice(0, state.settings.cooldownWindow).flatMap(r => r.middleAssetIds || []));
-      let candidates = pool.filter(a => !coolIds.has(a.id));
-      if (candidates.length < k) candidates = [...pool];
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      if (pool.length < k) return [];
+      const recentRecords = state.records.filter(record => record.templateId === tpl.id).slice(0, state.settings.cooldownWindow);
+      const coolIds = new Set(recentRecords.flatMap(record => record.middleAssetIds || []));
+      const lastIds = new Set(recentRecords[0]?.middleAssetIds || []);
+      const groups = [pool.filter(a => !coolIds.has(a.id)),
+        pool.filter(a => coolIds.has(a.id) && !lastIds.has(a.id)),
+        pool.filter(a => lastIds.has(a.id))];
+      const selection = [];
+      for (const options of groups) {
+        const count = Math.min(k - selection.length, options.length);
+        for (let i = 0; i < count; i++) {
+          const j = i + Math.floor(Math.random() * (options.length - i));
+          [options[i], options[j]] = [options[j], options[i]];
+          selection.push(options[i].id);
+        }
+        if (selection.length === k) break;
       }
-      return candidates.slice(0, Math.min(k, candidates.length)).map(a => a.id);
+      return selection;
     }
 
-    window.generateClientCollage = (isShuffle) => {
+    const sharedLibraryReady = loadSharedRotationLibrary();
+
+    window.generateClientCollage = async (isShuffle) => {
       if (isClientBusy) return;
+      isClientBusy = true;
+      await sharedLibraryReady;
       const cardCheck = validateCardKey(state.auth?.clientCardCode);
       if (!cardCheck.ok) {
+        isClientBusy = false;
         showToast(cardCheck.msg, 'error');
         state.auth.clientCardCode = null;
         saveState(); renderMode(); return;
       }
       const tpl = getClientActiveTemplate();
-      if (!tpl) return showToast('暂无已发布模板', 'warning');
-      isClientBusy = true;
+      if (!tpl) {
+        isClientBusy = false;
+        return showToast('暂无已发布模板', 'warning');
+      }
       setTimeout(() => {
         const midIds = pickMiddleAssets(tpl, tpl.middleCount);
+        if (midIds.length !== tpl.middleCount) {
+          isClientBusy = false;
+          return showToast(`轮换素材不足，请导入至少 ${tpl.middleCount} 张符合模板的照片`, 'warning');
+        }
         const rec = {
           id: `REC-${Date.now().toString().slice(-6)}`,
           cardCode: cardCheck.card.code,
@@ -1724,8 +1925,22 @@
       for (const row of rows) {
         const colW = Math.floor((canvas.width - pad * 2 - gap * (row.length - 1)) / row.length);
         for (let i = 0; i < row.length; i++) {
-          const img = await loadImg(row[i].url);
-          if (img) ctx.drawImage(img, pad + i * (colW + gap), y, colW, rowH);
+          const asset = row[i];
+          let objectUrl;
+          try {
+            if (asset.storedPhoto) {
+              const blob = await photoStore('readonly', store => store.get(asset.id));
+              if (!blob) throw Error('Missing photo');
+              objectUrl = URL.createObjectURL(blob);
+            }
+            const img = await loadImg(objectUrl || asset.url);
+            if (!img) throw Error('Could not load photo');
+            ctx.drawImage(img, pad + i * (colW + gap), y, colW, rowH);
+          } catch (error) {
+            return showToast('部分照片无法读取，导出未完成', 'error');
+          } finally {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+          }
         }
         y += rowH + gap;
       }
@@ -1738,6 +1953,9 @@
     };
 
     renderMode();
+    sharedLibraryReady.then(() => {
+      if (!isAdminRoute() && state.auth?.clientCardCode) renderClientPortal();
+    });
   </script>
 </body>
 </html>
