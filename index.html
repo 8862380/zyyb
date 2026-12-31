@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智亿勇爆 · 双端分离素材与拼图工作台</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #2563eb;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 顶部管理条 */
+    .mode-switcher-bar {
+      height: 44px;
+      background: #020617;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-size: 13px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid #1e293b;
+    }
+    .mode-indicator { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .mode-dot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; }
+    .mode-switch-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-switch-btn:hover { background: #334155; }
+
+    /* 通用组件 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #047857; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-danger:hover:not(:disabled) { background: #fee2e2; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .btn-lg { padding: 12px 18px; font-size: 15px; border-radius: 10px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-green { background: var(--success-bg); color: var(--success); }
+    .badge-amber { background: var(--warning-bg); color: var(--warning); }
+    .badge-red { background: var(--danger-bg); color: var(--danger); }
+    .badge-blue { background: #eff6ff; color: var(--primary); }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .input, .select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--primary); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 56px;
+      right: 16px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.success { background: #059669; }
+    .toast.warning { background: #d97706; }
+    .toast.error { background: #dc2626; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* 登录门禁 */
+    .auth-screen {
+      flex: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: radial-gradient(circle at top right, #dbeafe 0%, #f8fafc 45%, #e2e8f0 100%);
+    }
+    .auth-screen.dark {
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 55%, #020617 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .auth-screen.dark .auth-card {
+      background: #0f172a;
+      border-color: #1e293b;
+      color: #f8fafc;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .auth-screen.dark .input {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    .auth-card-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .copy-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    /* 运营端布局 */
+    #adminApp {
+      flex: 1;
+      display: flex;
+      min-height: calc(100vh - 44px);
+    }
+    .sidebar {
+      width: 240px;
+      background: var(--sidebar-bg);
+      color: #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .sidebar-brand {
+      padding: 18px 16px;
+      font-size: 16px;
+      font-weight: 800;
+      color: #fff;
+      border-bottom: 1px solid #1e293b;
+    }
+    .nav-group-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nav-group-btn:hover { color: #fff; background: var(--sidebar-hover); }
+    .nav-items { display: flex; flex-direction: column; }
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      text-align: left;
+      padding: 9px 16px 9px 30px;
+      font-size: 13px;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active {
+      background: rgba(37, 99, 235, 0.2);
+      color: #fff;
+      border-left-color: #3b82f6;
+      font-weight: 600;
+    }
+
+    .admin-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .admin-header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .admin-breadcrumb { font-size: 12px; color: var(--text-muted); margin-bottom: 2px; }
+    .admin-title { font-size: 18px; font-weight: 800; }
+    .admin-content { padding: 20px 24px; flex: 1; overflow-x: auto; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .kpi-value { font-size: 26px; font-weight: 800; margin-top: 6px; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 700; font-size: 12px; }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+    .asset-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .asset-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #e2e8f0;
+      display: block;
+    }
+    .asset-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+
+    .strip-thumbs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .strip-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    /* 客户端布局 */
+    #clientApp {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+    }
+    .client-header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .client-body {
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 22px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .cat-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cat-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cat-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .tpl-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .tpl-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tpl-card:hover { border-color: #93c5fd; transform: translateY(-2px); }
+    .tpl-card.active { border-color: var(--primary); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.14); }
+
+    .collage-stage {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+    }
+    .collage-frame {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .collage-row {
+      display: grid;
+      gap: 8px;
+    }
+    .collage-slot {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1e293b;
+      aspect-ratio: 4 / 3;
+    }
+    .collage-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .collage-slot-tag {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.78);
+    }
+    .collage-slot-tag.mid { background: rgba(37, 99, 235, 0.88); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 768px) {
+      #adminApp { flex-direction: column; }
+      .sidebar { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- 顶部仅在已登录运营后台时显示（客户端完全隐藏） -->
+  <header id="adminTopBar" class="mode-switcher-bar hidden">
+    <div class="mode-indicator">
+      <span class="mode-dot"></span>
+      <span>【运营端 · 独立管理后台】</span>
+      <span class="badge badge-blue" style="margin-left:6px;">仅管理员链接 #admin 可访问</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button id="topResetBtn" class="mode-switch-btn" type="button">重置演示数据</button>
+      <button id="adminLogoutBtn" class="mode-switch-btn" style="background:#dc2626;border-color:#ef4444;" type="button">退出后台</button>
+    </div>
+  </header>
+
+  <!-- ==================== 客户卡密登录门禁 ==================== -->
+  <div id="clientLoginView" class="auth-screen hidden">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <div class="auth-card-logo">智</div>
+        <h1 style="font-size:21px;font-weight:800;margin-top:14px;color:#0f172a;">智亿勇爆</h1>
+        <p style="font-size:13px;color:#64748b;margin-top:4px;">请输入专属卡密后进入拼图生成页</p>
+      </div>
+      <form id="clientCardLoginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label for="cardKeyInput" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;color:#334155;">访问卡密</label>
+          <input id="cardKeyInput" class="input mono" type="text" placeholder="例如：ZYYB-DEMO-2027" autocomplete="off" style="padding:11px 12px;font-size:14px;text-align:center;letter-spacing:1px;" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">验证卡密并进入</button>
+      </form>
+      <div style="font-size:11px;color:#94a3b8;text-align:center;line-height:1.6;">
+        演示体验卡密：<span class="mono" style="color:#475569;font-weight:700;">ZYYB-DEMO-2027</span>（可在运营后台自行生成与管控）
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 运营后台独立登录页（仅 #admin 可见） ==================== -->
+  <div id="adminLoginView" class="auth-screen dark hidden">
+    <div class="auth-card">
+      <div style="text-align:center;">
+        <div class="auth-card-logo" style="background:#3b82f6;">管</div>
+        <h1 style="font-size:20px;font-weight:800;margin-top:14px;color:#f8fafc;">运营后台 · 管理员验证</h1>
+        <p style="font-size:12px;color:#94a3b8;margin-top:4px;">独立链接访问，仅需输入管理员密码登录</p>
+      </div>
+      <form id="adminLoginForm" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label for="adminPwdInput" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;color:#cbd5e1;">管理员密码</label>
+          <input id="adminPwdInput" class="input" type="password" placeholder="请输入管理员密码" autocomplete="current-password" style="padding:11px 12px;font-size:14px;" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">登录运营后台</button>
+      </form>
+      <div style="font-size:11px;color:#64748b;text-align:center;line-height:1.6;">
+        请输入专属管理员密码（登录后可在「权限与安全策略」修改）
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 运营端（我的个人工作台） ==================== -->
+  <div id="adminApp" class="hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">智亿勇爆 · 运营工作台</div>
+      <nav id="adminSidebarNav"></nav>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-header">
+        <div>
+          <div id="adminBreadcrumb" class="admin-breadcrumb">模板管理 / 模板列表</div>
+          <h2 id="adminTitle" class="admin-title">模板列表</h2>
+        </div>
+        <div id="adminHeaderActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      </header>
+      <section id="adminContent" class="admin-content"></section>
+    </main>
+  </div>
+
+  <!-- ==================== 客户端（客户专属生成页） ==================== -->
+  <div id="clientApp" class="hidden">
+    <header class="client-header">
+      <div>
+        <h1 style="font-size:18px;font-weight:800;">智亿勇爆 · 一键拼图生成</h1>
+        <p style="font-size:12px;color:#64748b;">首尾锁定 + 中间防同质化轮换 + 高清导出相册</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="clientCardBadge" class="badge badge-green mono" style="padding:5px 10px;font-size:11px;">卡密有效</span>
+        <label for="clientTemplateSelect" style="font-size:12px;color:#64748b;font-weight:600;">选择模板：</label>
+        <select id="clientTemplateSelect" class="select" style="width:auto;min-width:190px;"></select>
+        <button id="clientLogoutBtn" class="btn btn-outline btn-sm" type="button">退出卡密</button>
+      </div>
+    </header>
+    <div id="clientBody" class="client-body"></div>
+  </div>
+
+  <script>
+    // ==================== 1. 工具与 SVG 占位图生成 ====================
+    const STORAGE_KEY = 'zhiyiyongbao_dual_portal_v2';
+    const LEGACY_STORAGE_KEY = 'zhiyiyongbao_dual_portal_v1';
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function fakeSha256(str) {
+      let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return ((h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0')).repeat(4).slice(0, 64);
+    }
+
+    function makeSvgDataUrl(label, bg1, bg2, sub = '智亿勇爆素材') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+        <rect width="800" height="600" fill="url(#g)"/>
+        <circle cx="680" cy="110" r="140" fill="rgba(255,255,255,0.12)"/>
+        <circle cx="120" cy="490" r="160" fill="rgba(0,0,0,0.1)"/>
+        <text x="400" y="290" text-anchor="middle" fill="#fff" font-size="48" font-weight="bold" font-family="sans-serif">${label}</text>
+        <text x="400" y="345" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-size="24" font-family="sans-serif">${sub}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function copyTextSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg || '已复制到剪贴板', 'success');
+      } catch (e) {
+        showToast('复制失败，请手动选中复制', 'warning');
+      }
+      ta.remove();
+    }
+
+    // ==================== 2. 默认数据与状态管理 ====================
+    function getDefaultAssets() {
+      const list = [
+        ['AST-01', '首图-主视觉A', '#1d4ed8', '#3b82f6', 'PUBLISHED', '首尾锁定'],
+        ['AST-02', '首图-主视觉B', '#0f766e', '#14b8a6', 'PUBLISHED', '首尾锁定'],
+        ['AST-03', '尾图-引导卡', '#7c2d12', '#ea580c', 'PUBLISHED', '首尾锁定'],
+        ['AST-04', '中景-氛围01', '#6d28d9', '#8b5cf6', 'PUBLISHED', '动态池'],
+        ['AST-05', '中景-氛围02', '#be185d', '#ec4899', 'PUBLISHED', '动态池'],
+        ['AST-06', '中景-细节03', '#0369a1', '#38bdf8', 'PUBLISHED', '动态池'],
+        ['AST-07', '中景-特写04', '#15803d', '#4ade80', 'PUBLISHED', '动态池'],
+        ['AST-08', '首图-主视觉C', '#334155', '#64748b', 'PUBLISHED', '首尾锁定'],
+        ['AST-09', '中景-互动05', '#b45309', '#f59e0b', 'PUBLISHED', '动态池'],
+        ['AST-10', '中景-光影06', '#4338ca', '#6366f1', 'PUBLISHED', '动态池'],
+        ['AST-11', '草稿-待审01', '#475569', '#94a3b8', 'DRAFT', '草稿'],
+        ['AST-12', '草稿-待审02', '#52525b', '#a1a1aa', 'DRAFT', '草稿']
+      ];
+      return list.map(([id, name, c1, c2, status, tag]) => ({
+        id, name, status, tag,
+        mime: 'image/svg+xml',
+        sha256: fakeSha256(id + name),
+        exifOrientation: 1,
+        url: makeSvgDataUrl(name, c1, c2, `${id} · ${tag}`),
+        createdAt: nowTimeStr()
+      }));
+    }
+
+    function getDefaultTemplates() {
+      return [
+        {
+          id: 'tpl_v1',
+          name: '前2后1·中换3张（默认）',
+          category: 'cos6张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: true,
+          headAssetIds: ['AST-01', 'AST-02'],
+          tailAssetId: 'AST-03',
+          middleCount: 3,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v2',
+          name: '前2后1·中换5张（多图版）',
+          category: 'cos8张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02'],
+          tailAssetId: 'AST-03',
+          middleCount: 5,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v3_draft',
+          name: '前3后1·草稿模板',
+          category: 'cos6张',
+          version: 1,
+          status: 'DRAFT',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02', 'AST-08'],
+          tailAssetId: 'AST-03',
+          middleCount: 2,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v4_cos7',
+          name: '前2后1·中换4张（防同质化）',
+          category: 'cos7张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02'],
+          tailAssetId: 'AST-03',
+          middleCount: 4,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v5_cos7',
+          name: '前3后1·中换3张（防同质化）',
+          category: 'cos7张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02', 'AST-08'],
+          tailAssetId: 'AST-03',
+          middleCount: 3,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v6_cos5',
+          name: '前2后1·中换2张（防同质化）',
+          category: 'cos5张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02'],
+          tailAssetId: 'AST-03',
+          middleCount: 2,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        },
+        {
+          id: 'tpl_v7_cos6',
+          name: '前3后1·中换2张（防同质化）',
+          category: 'cos6张',
+          version: 1,
+          status: 'PUBLISHED',
+          isDefault: false,
+          headAssetIds: ['AST-01', 'AST-02', 'AST-08'],
+          tailAssetId: 'AST-03',
+          middleCount: 2,
+          poolTag: '动态池',
+          updatedAt: nowTimeStr()
+        }
+      ];
+    }
+
+    function createInitialState() {
+      const exp30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      return {
+        adminView: 'tpl-list',
+        expandedGroups: { assets: true, templates: true, audit: false, cards: true, system: false },
+        editingTemplateId: 'tpl_v1',
+        assets: getDefaultAssets(),
+        templates: getDefaultTemplates(),
+        settings: {
+          cooldownWindow: 2,
+          debounceMs: 500,
+          adminPasswordHash: fakeSha256('ZYYB-DEMO-ADMIN')
+        },
+        cardKeys: [
+          {
+            code: 'ZYYB-DEMO-2027',
+            note: '默认体验月卡',
+            maxUses: 100,
+            usedCount: 0,
+            status: 'ACTIVE',
+            expiresAt: exp30,
+            createdAt: nowTimeStr()
+          }
+        ],
+        auth: {
+          adminAuthed: false,
+          clientCardCode: null
+        },
+        records: [],
+        clientSession: {
+          selectedCategory: '全部',
+          selectedTemplateId: 'tpl_v1',
+          viewLevel: 1,
+          currentRecordId: null
+        }
+      };
+    }
+
+    function loadState() {
+      const base = createInitialState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...base,
+          ...parsed,
+          settings: { ...base.settings, ...(parsed.settings || {}) },
+          auth: { ...base.auth, ...(parsed.auth || {}) },
+          clientSession: { ...base.clientSession, ...(parsed.clientSession || {}) }
+        };
+        if (!merged.settings.adminPasswordHash) {
+          merged.settings.adminPasswordHash = fakeSha256('ZYYB-DEMO-ADMIN');
+        }
+        if (!Array.isArray(merged.cardKeys) || merged.cardKeys.length === 0) {
+          merged.cardKeys = base.cardKeys;
+        }
+        if (!Array.isArray(merged.assets) || merged.assets.length === 0) {
+          merged.assets = base.assets;
+        }
+        if (!Array.isArray(merged.templates) || merged.templates.length === 0) {
+          merged.templates = base.templates;
+        }
+        // 自动补齐新增预设模板
+        ['tpl_v4_cos7', 'tpl_v5_cos7', 'tpl_v6_cos5', 'tpl_v7_cos6'].forEach(tid => {
+          if (!merged.templates.some(t => t.id === tid)) {
+            const def = base.templates.find(t => t.id === tid);
+            if (def) merged.templates.push(def);
+          }
+        });
+        return merged;
+      } catch (e) {
+        return base;
+      }
+    }
+
+    let state = loadState();
+    let isClientBusy = false;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getAssetById(id) { return state.assets.find(a => a.id === id); }
+    function getPublishedAssets() { return state.assets.filter(a => a.status === 'PUBLISHED'); }
+    function getPublishedTemplates() { return state.templates.filter(t => t.status === 'PUBLISHED'); }
+    function getTemplatePoolAssets(tpl) {
+      const locked = new Set([...(tpl.headAssetIds || []), tpl.tailAssetId]);
+      return getPublishedAssets().filter(a => !locked.has(a.id) && (!tpl.poolTag || a.tag === tpl.poolTag));
+    }
+
+    // ==================== 3. 路由与双端安全隔离 ====================
+    function isAdminRoute() {
+      const hash = (window.location.hash || '').toLowerCase();
+      const params = new URLSearchParams(window.location.search || '');
+      return hash === '#admin' || hash.startsWith('#admin/') || params.get('portal') === 'admin';
+    }
+    function getClientPortalUrl() { return window.location.href.split('#')[0].split('?')[0]; }
+    function getAdminPortalUrl() { return `${getClientPortalUrl()}#admin`; }
+
+    function getActiveCardKey() {
+      const code = state.auth?.clientCardCode;
+      if (!code) return null;
+      return (state.cardKeys || []).find(k => k.code === code) || null;
+    }
+
+    function validateCardKey(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) return { ok: false, msg: '请输入卡密' };
+      const card = (state.cardKeys || []).find(k => k.code.toUpperCase() === clean);
+      if (!card) return { ok: false, msg: '卡密不存在，请联系管理员获取' };
+      if (card.status !== 'ACTIVE') return { ok: false, msg: '该卡密已被禁用' };
+      if (card.expiresAt) {
+        const today = new Date().toISOString().slice(0, 10);
+        if (today > card.expiresAt) return { ok: false, msg: `该卡密已于 ${card.expiresAt} 过期` };
+      }
+      if (card.usedCount >= card.maxUses) return { ok: false, msg: '该卡密可用次数已用完' };
+      return { ok: true, card };
+    }
+
+    function renderMode() {
+      const adminRoute = isAdminRoute();
+      document.getElementById('adminTopBar').classList.add('hidden');
+      document.getElementById('adminLoginView').classList.add('hidden');
+      document.getElementById('clientLoginView').classList.add('hidden');
+      document.getElementById('adminApp').classList.add('hidden');
+      document.getElementById('clientApp').classList.add('hidden');
+
+      if (adminRoute) {
+        if (!state.auth?.adminAuthed) {
+          document.getElementById('adminLoginView').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('adminTopBar').classList.remove('hidden');
+        document.getElementById('adminApp').classList.remove('hidden');
+        renderAdminSidebar();
+        renderAdminView();
+      } else {
+        const check = validateCardKey(state.auth?.clientCardCode);
+        if (!check.ok) {
+          state.auth.clientCardCode = null;
+          saveState();
+          document.getElementById('clientLoginView').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('clientApp').classList.remove('hidden');
+        renderClientPortal();
+      }
+    }
+
+    window.addEventListener('hashchange', renderMode);
+
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pwd = document.getElementById('adminPwdInput').value || '';
+      if (!pwd) return showToast('请输入管理员密码', 'warning');
+      if (fakeSha256(pwd) !== state.settings.adminPasswordHash) return showToast('管理员密码错误', 'error');
+      state.auth.adminAuthed = true;
+      saveState();
+      showToast('欢迎回来，已进入运营后台', 'success');
+      renderMode();
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+      state.auth.adminAuthed = false;
+      saveState();
+      showToast('已退出运营后台');
+      renderMode();
+    });
+
+    document.getElementById('clientCardLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const res = validateCardKey(document.getElementById('cardKeyInput').value);
+      if (!res.ok) return showToast(res.msg, 'error');
+      state.auth.clientCardCode = res.card.code;
+      state.clientSession.viewLevel = 1;
+      saveState();
+      showToast(`卡密验证成功！剩余可用 ${res.card.maxUses - res.card.usedCount} 次`, 'success');
+      renderMode();
+    });
+
+    document.getElementById('clientLogoutBtn').addEventListener('click', () => {
+      state.auth.clientCardCode = null;
+      state.clientSession.currentRecordId = null;
+      saveState();
+      showToast('已退出当前卡密');
+      renderMode();
+    });
+
+    function resetDemoData() {
+      const keepAdmin = !!state.auth?.adminAuthed;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      state = createInitialState();
+      if (isAdminRoute() && keepAdmin) state.auth.adminAuthed = true;
+      saveState();
+      showToast('已重置演示数据', 'success');
+      renderMode();
+    }
+    document.getElementById('topResetBtn').addEventListener('click', resetDemoData);
+
+    // ==================== 4. 运营端菜单与视图 ====================
+    const ADMIN_MENU = [
+      { group: 'assets', label: '素材库管理', items: [{ id: 'import', label: '导入素材（去重）' }, { id: 'drafts', label: '草稿库' }, { id: 'published', label: '已发布素材' }] },
+      { group: 'templates', label: '模板管理', items: [{ id: 'tpl-list', label: '模板列表' }, { id: 'tpl-config', label: '首尾锁定配置' }] },
+      { group: 'audit', label: '生成与导出审计', items: [{ id: 'records', label: '导出审计记录' }] },
+      { group: 'cards', label: '卡密与访问管理', items: [{ id: 'card-keys', label: '卡密生成与管控' }] },
+      { group: 'system', label: '权限与安全策略', items: [{ id: 'settings', label: '策略与安全说明' }] }
+    ];
+
+    function setAdminHeader(bc, title, actionsHtml = '') {
+      document.getElementById('adminBreadcrumb').textContent = bc;
+      document.getElementById('adminTitle').textContent = title;
+      document.getElementById('adminHeaderActions').innerHTML = actionsHtml;
+    }
+
+    function setAdminView(viewId) {
+      state.adminView = viewId;
+      saveState();
+      renderAdminSidebar();
+      renderAdminView();
+    }
+
+    function toggleNavGroup(group) {
+      state.expandedGroups[group] = !state.expandedGroups[group];
+      renderAdminSidebar();
+    }
+
+    function renderAdminSidebar() {
+      const nav = document.getElementById('adminSidebarNav');
+      nav.innerHTML = ADMIN_MENU.map(g => `
+        <div>
+          <button class="nav-group-btn" type="button" onclick="toggleNavGroup('${g.group}')">
+            <span>${g.label}</span>
+            <span>${state.expandedGroups[g.group] ? '▾' : '▸'}</span>
+          </button>
+          ${state.expandedGroups[g.group] ? `
+            <div class="nav-items">
+              ${g.items.map(it => `
+                <button class="nav-item ${state.adminView === it.id ? 'active' : ''}" type="button" onclick="setAdminView('${it.id}')">${it.label}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderAdminView() {
+      const el = document.getElementById('adminContent');
+      switch (state.adminView) {
+        case 'import': renderImportView(el); break;
+        case 'drafts': renderDraftsView(el); break;
+        case 'published': renderPublishedView(el); break;
+        case 'tpl-list': renderTemplateListView(el); break;
+        case 'tpl-config': renderTemplateConfigView(el); break;
+        case 'records': renderRecordsView(el); break;
+        case 'card-keys': renderCardKeysView(el); break;
+        case 'settings': renderSettingsView(el); break;
+        default: renderTemplateListView(el);
+      }
+    }
+
+    // 4.1 导入素材
+    function renderImportView(el) {
+      setAdminHeader('素材库管理 / 导入素材（去重）', '导入素材（SHA256 去重）');
+      el.innerHTML = `
+        <div class="card" style="max-width:640px;display:flex;flex-direction:column;gap:14px;">
+          <p style="font-size:13px;color:var(--text-muted);">上传本地图片后自动计算模拟 SHA256 哈希去重，默认进入「草稿库」，审核发布后客户可见。</p>
+          <input id="fileUploadInput" type="file" accept="image/*" multiple class="input" />
+          <div style="display:flex;gap:10px;align-items:center;">
+            <label style="font-size:13px;font-weight:600;">分组标签：</label>
+            <select id="uploadTagSelect" class="select" style="width:160px;">
+              <option value="动态池">动态池（中间轮换）</option>
+              <option value="首尾锁定">首尾锁定</option>
+            </select>
+          </div>
+          <button id="btnDoUpload" class="btn btn-primary" type="button">校验并导入到草稿库</button>
+        </div>
+      `;
+      document.getElementById('btnDoUpload').addEventListener('click', async () => {
+        const files = Array.from(document.getElementById('fileUploadInput').files || []);
+        if (!files.length) return showToast('请先选择图片文件', 'warning');
+        const tag = document.getElementById('uploadTagSelect').value;
+        let added = 0, dup = 0;
+        for (const f of files) {
+          const hash = fakeSha256(f.name + '_' + f.size);
+          if (state.assets.some(a => a.sha256 === hash)) { dup++; continue; }
+          const dataUrl = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.readAsDataURL(f);
+          });
+          state.assets.unshift({
+            id: `AST-${Date.now().toString().slice(-4)}-${Math.floor(Math.random()*90+10)}`,
+            name: f.name.replace(/\.[^.]+$/, ''),
+            status: 'DRAFT',
+            tag,
+            mime: f.type,
+            sha256: hash,
+            exifOrientation: 1,
+            url: dataUrl,
+            createdAt: nowTimeStr()
+          });
+          added++;
+        }
+        saveState();
+        showToast(`导入完成：新增 ${added} 张草稿，去重拦截 ${dup} 张`, added > 0 ? 'success' : 'warning');
+        if (added > 0) setAdminView('drafts');
+      });
+    }
+
+    // 4.2 草稿库
+    function renderDraftsView(el) {
+      const drafts = state.assets.filter(a => a.status === 'DRAFT');
+      setAdminHeader('素材库管理 / 草稿库', `草稿库（${drafts.length} 张）`);
+      if (!drafts.length) { el.innerHTML = `<div class="card">暂无草稿素材。</div>`; return; }
+      el.innerHTML = `<div class="asset-grid">${drafts.map(a => `
+        <div class="asset-card">
+          <img class="asset-thumb" src="${a.url}" alt="${a.name}" />
+          <div class="asset-body">
+            <strong>${a.name}</strong>
+            <span class="mono" style="color:var(--text-muted);">${a.id} · ${a.tag}</span>
+            <div style="display:flex;gap:6px;margin-top:4px;">
+              <button class="btn btn-success btn-sm" style="flex:1;" onclick="publishAsset('${a.id}')">发布</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteAsset('${a.id}')">删</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    // 4.3 已发布素材
+    function renderPublishedView(el) {
+      const pub = getPublishedAssets();
+      setAdminHeader('素材库管理 / 已发布素材', `已发布素材（${pub.length} 张 · 客户只读）`);
+      el.innerHTML = `<div class="asset-grid">${pub.map(a => `
+        <div class="asset-card">
+          <img class="asset-thumb" src="${a.url}" alt="${a.name}" />
+          <div class="asset-body">
+            <strong>${a.name}</strong>
+            <span class="badge ${a.tag === '动态池' ? 'badge-blue' : 'badge-gray'}">${a.tag}</span>
+            <div style="display:flex;gap:6px;margin-top:4px;">
+              <button class="btn btn-outline btn-sm" style="flex:1;" onclick="unpublishAsset('${a.id}')">下架至草稿</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}</div>`;
+    }
+
+    window.publishAsset = (id) => {
+      const a = getAssetById(id); if (!a) return;
+      a.status = 'PUBLISHED'; saveState(); showToast(`已发布 ${a.name}`, 'success'); renderAdminView();
+    };
+    window.unpublishAsset = (id) => {
+      const a = getAssetById(id); if (!a) return;
+      a.status = 'DRAFT'; saveState(); showToast(`已下架 ${a.name}`); renderAdminView();
+    };
+    window.deleteAsset = (id) => {
+      state.assets = state.assets.filter(a => a.id !== id); saveState(); showToast('已删除素材'); renderAdminView();
+    };
+
+    // 4.4 模板列表
+    function renderTemplateListView(el) {
+      setAdminHeader('模板管理 / 模板列表', `模板列表（共 ${state.templates.length} 套）`, `<button class="btn btn-primary btn-sm" onclick="createBlankTemplate()">+ 新建模板</button>`);
+      el.innerHTML = `
+        <div class="card table-wrap" style="padding:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>模板ID</th>
+                <th>名称 / 分类</th>
+                <th>首尾锁定预览</th>
+                <th>中间更换</th>
+                <th>动态池</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.templates.map(t => {
+                const poolCnt = getTemplatePoolAssets(t).length;
+                const heads = (t.headAssetIds || []).map(getAssetById).filter(Boolean);
+                const tail = getAssetById(t.tailAssetId);
+                return `
+                  <tr>
+                    <td class="mono"><strong>${t.id}</strong><br/><span style="color:var(--text-muted);font-size:11px;">v${t.version}</span></td>
+                    <td><strong>${t.name}</strong> ${t.isDefault ? '<span class="badge badge-blue">默认</span>' : ''}<br/><span class="badge badge-gray">${t.category}</span></td>
+                    <td>
+                      <div class="strip-thumbs">
+                        ${heads.map(a => `<img class="strip-thumb" src="${a.url}" title="首:${a.name}" />`).join('')}
+                        <span style="font-size:11px;color:var(--text-muted);">→中${t.middleCount}→</span>
+                        ${tail ? `<img class="strip-thumb" src="${tail.url}" title="尾:${tail.name}" />` : ''}
+                      </div>
+                    </td>
+                    <td class="mono">换 ${t.middleCount} 张</td>
+                    <td>${poolCnt} 张</td>
+                    <td><span class="badge ${t.status === 'PUBLISHED' ? 'badge-green' : 'badge-amber'}">${t.status === 'PUBLISHED' ? '已发布' : '草稿'}</span></td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" onclick="editTemplate('${t.id}')">配置</button>
+                      <button class="btn btn-outline btn-sm" onclick="toggleTemplateStatus('${t.id}')">${t.status === 'PUBLISHED' ? '下架' : '发布'}</button>
+                      <button class="btn btn-danger btn-sm" onclick="deleteTemplate('${t.id}')">删除</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.editTemplate = (id) => { state.editingTemplateId = id; setAdminView('tpl-config'); };
+    window.toggleTemplateStatus = (id) => {
+      const t = state.templates.find(x => x.id === id); if (!t) return;
+      t.status = t.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+      t.updatedAt = nowTimeStr(); saveState(); showToast(`模板已${t.status === 'PUBLISHED' ? '发布' : '下架'}`, 'success'); renderAdminView();
+    };
+    window.deleteTemplate = (id) => {
+      if (state.templates.length <= 1) return showToast('至少保留一套模板', 'warning');
+      state.templates = state.templates.filter(x => x.id !== id);
+      saveState(); showToast('已删除模板'); renderAdminView();
+    };
+    window.createBlankTemplate = () => {
+      const id = `tpl_${Date.now().toString().slice(-4)}`;
+      state.templates.unshift({
+        id, name: '新建自定义模板', category: 'cos6张', version: 1, status: 'DRAFT', isDefault: false,
+        headAssetIds: ['AST-01', 'AST-02'], tailAssetId: 'AST-03', middleCount: 3, poolTag: '动态池', updatedAt: nowTimeStr()
+      });
+      state.editingTemplateId = id; saveState(); setAdminView('tpl-config');
+    };
+
+    // 4.5 首尾锁定配置
+    function renderTemplateConfigView(el) {
+      const tpl = state.templates.find(t => t.id === state.editingTemplateId) || state.templates[0];
+      const pubAssets = getPublishedAssets();
+      setAdminHeader('模板管理 / 首尾锁定配置', `配置：${tpl.name}`);
+      el.innerHTML = `
+        <div class="card" style="max-width:680px;display:flex;flex-direction:column;gap:14px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:12px;font-weight:700;">模板名称</label>
+              <input id="cfgName" class="input" value="${tpl.name}" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">模板分类</label>
+              <select id="cfgCat" class="select">
+                ${['cos5张', 'cos6张', 'cos7张', 'cos8张'].map(c => `<option value="${c}" ${tpl.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:12px;font-weight:700;">中间更换张数 (2~5)</label>
+              <input id="cfgMidCount" type="number" min="2" max="5" class="input" value="${tpl.middleCount}" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:700;">尾部固定图</label>
+              <select id="cfgTail" class="select">
+                ${pubAssets.map(a => `<option value="${a.id}" ${tpl.tailAssetId === a.id ? 'selected' : ''}>${a.id} · ${a.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:700;">头部固定图（勾选 2~3 张）</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              ${pubAssets.map(a => `
+                <label style="font-size:12px;display:flex;align-items:center;gap:4px;border:1px solid var(--border);padding:4px 8px;border-radius:6px;">
+                  <input type="checkbox" class="cfg-head-chk" value="${a.id}" ${(tpl.headAssetIds || []).includes(a.id) ? 'checked' : ''} /> ${a.name}
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button id="btnSaveTpl" class="btn btn-primary" type="button">保存配置</button>
+            <button class="btn btn-outline" type="button" onclick="setAdminView('tpl-list')">返回列表</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btnSaveTpl').addEventListener('click', () => {
+        const heads = Array.from(document.querySelectorAll('.cfg-head-chk:checked')).map(c => c.value);
+        if (!heads.length) return showToast('请至少勾选 1 张头部固定图', 'warning');
+        tpl.name = document.getElementById('cfgName').value.trim() || tpl.name;
+        tpl.category = document.getElementById('cfgCat').value;
+        tpl.middleCount = Math.max(2, Math.min(5, Number(document.getElementById('cfgMidCount').value) || 3));
+        tpl.tailAssetId = document.getElementById('cfgTail').value;
+        tpl.headAssetIds = heads;
+        tpl.version += 1;
+        tpl.updatedAt = nowTimeStr();
+        saveState();
+        showToast('模板配置已保存并升版', 'success');
+      });
+    }
+
+    // 4.6 审计记录
+    function renderRecordsView(el) {
+      setAdminHeader('生成与导出审计 / 导出审计记录', `审计记录（${state.records.length} 条）`);
+      if (!state.records.length) { el.innerHTML = `<div class="card">暂无客户生成记录。</div>`; return; }
+      el.innerHTML = `<div class="card table-wrap" style="padding:0;"><table>
+        <thead><tr><th>记录ID</th><th>卡密</th><th>模板(版本)</th><th>中间图ID</th><th>时间</th></tr></thead>
+        <tbody>${state.records.map(r => `
+          <tr>
+            <td class="mono">${r.id}</td>
+            <td class="mono">${r.cardCode || '-'}</td>
+            <td>${r.templateId} (v${r.templateVersion})</td>
+            <td class="mono">${(r.middleAssetIds || []).join(', ')}</td>
+            <td class="mono">${r.createdAt}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>`;
+    }
+
+    // 4.7 卡密生成与管控（随机字母+数字、默认1个月30天）
+    function generateCardCode() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const digits = '23456789';
+      const all = letters + digits;
+      const seg = () => {
+        const arr = [
+          letters[Math.floor(Math.random() * letters.length)],
+          digits[Math.floor(Math.random() * digits.length)],
+          all[Math.floor(Math.random() * all.length)],
+          all[Math.floor(Math.random() * all.length)]
+        ];
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr.join('');
+      };
+      return `ZYYB-${seg()}-${seg()}`;
+    }
+
+    function renderCardKeysView(el) {
+      const keys = state.cardKeys || [];
+      setAdminHeader('卡密与访问管理 / 卡密生成与管控', `卡密管理（共 ${keys.length} 张）`);
+      el.innerHTML = `
+        <div class="two-col" style="margin-bottom:20px;">
+          <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+            <h3 style="font-size:15px;font-weight:700;">批量生成客户卡密（随机字母+数字）</h3>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+              <div>
+                <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">生成数量</label>
+                <input id="ckCount" type="number" min="1" max="50" class="input" value="3" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">单张可用次数</label>
+                <input id="ckMaxUses" type="number" min="1" max="9999" class="input" value="20" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">有效天数（默认1个月）</label>
+                <input id="ckDays" type="number" min="1" max="3650" class="input" value="30" />
+              </div>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">备注（客户名称/渠道）</label>
+              <input id="ckNote" class="input" placeholder="例如：VIP客户-小王 / 月卡批次" />
+            </div>
+            <button id="btnGenCards" class="btn btn-primary" type="button">生成随机数字+字母月卡</button>
+          </div>
+
+          <div class="card" style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.7;">
+            <h3 style="font-size:15px;font-weight:700;">独立后台专属链接</h3>
+            <p style="color:var(--text-muted);font-size:12px;">客户端页面已彻底隐藏运营后台入口，请妥善保存此专属链接：</p>
+            <div class="copy-box">
+              <span class="mono" style="font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${getAdminPortalUrl()}</span>
+              <button class="btn btn-outline btn-sm" type="button" onclick="copyAdminUrl()">复制链接</button>
+            </div>
+            <p style="color:var(--text-muted);font-size:12px;">客户访问不带 <code>#admin</code> 的默认链接时，只会看到卡密登录门禁。</p>
+          </div>
+        </div>
+
+        <div class="card table-wrap" style="padding:0;">
+          <table>
+            <thead>
+              <tr><th>卡密</th><th>备注</th><th>已用 / 总次数</th><th>到期日期</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody>
+              ${keys.map(k => `
+                <tr>
+                  <td class="mono"><strong>${k.code}</strong></td>
+                  <td>${k.note || '-'}</td>
+                  <td class="mono">${k.usedCount} / ${k.maxUses}</td>
+                  <td class="mono">${k.expiresAt || '永久'}</td>
+                  <td><span class="badge ${k.status === 'ACTIVE' ? 'badge-green' : 'badge-red'}">${k.status === 'ACTIVE' ? '启用' : '已禁用'}</span></td>
+                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" type="button" onclick="copySingleCard('${k.code}')">复制卡密</button>
+                    <button class="btn btn-primary btn-sm" type="button" onclick="copyCardForClient('${k.code}')">复制给客户</button>
+                    <button class="btn btn-outline btn-sm" type="button" onclick="toggleCardStatus('${k.code}')">${k.status === 'ACTIVE' ? '禁用' : '启用'}</button>
+                    <button class="btn btn-danger btn-sm" type="button" onclick="deleteCardKey('${k.code}')">删除</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('btnGenCards').addEventListener('click', () => {
+        const count = Math.max(1, Math.min(50, Number(document.getElementById('ckCount').value) || 1));
+        const maxUses = Math.max(1, Number(document.getElementById('ckMaxUses').value) || 20);
+        const days = Math.max(1, Number(document.getElementById('ckDays').value) || 30);
+        const note = document.getElementById('ckNote').value.trim() || '运营后台生成月卡';
+        const expDate = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+
+        for (let i = 0; i < count; i++) {
+          let code = generateCardCode();
+          while (state.cardKeys.some(x => x.code === code)) code = generateCardCode();
+          state.cardKeys.unshift({ code, note, maxUses, usedCount: 0, status: 'ACTIVE', expiresAt: expDate, createdAt: nowTimeStr() });
+        }
+        saveState();
+        showToast(`成功生成 ${count} 张卡密（有效期 ${days} 天，到期 ${expDate}）`, 'success');
+        renderCardKeysView(el);
+      });
+    }
+
+    window.copyAdminUrl = () => copyTextSafe(getAdminPortalUrl(), '已复制专属后台链接');
+    window.copySingleCard = (code) => copyTextSafe(code, `已复制卡密：${code}`);
+    window.copyCardForClient = (code) => {
+      const k = state.cardKeys.find(x => x.code === code); if (!k) return;
+      const left = Math.max(0, k.maxUses - k.usedCount);
+      const msg = `【智亿勇爆】您的专属访问卡密\n访问链接：${getClientPortalUrl()}\n登录卡密：${k.code}\n剩余次数：${left} 次\n有效期至：${k.expiresAt || '永久'}`;
+      copyTextSafe(msg, '已复制完整发给客户的使用文案');
+    };
+    window.toggleCardStatus = (code) => {
+      const k = state.cardKeys.find(x => x.code === code); if (!k) return;
+      k.status = k.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
+      saveState(); showToast(`卡密已${k.status === 'ACTIVE' ? '启用' : '禁用'}`, 'success'); renderAdminView();
+    };
+    window.deleteCardKey = (code) => {
+      state.cardKeys = state.cardKeys.filter(x => x.code !== code);
+      if (state.auth?.clientCardCode === code) state.auth.clientCardCode = null;
+      saveState(); showToast(`已删除卡密 ${code}`); renderAdminView();
+    };
+
+    // 4.8 安全策略
+    function renderSettingsView(el) {
+      setAdminHeader('权限与安全策略 / 策略与安全说明', '权限与安全策略');
+      el.innerHTML = `
+        <div class="card" style="max-width:560px;display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">防同质化冷却窗口（最近 N 次不重复）</label>
+            <input id="setCooldown" type="number" min="1" max="10" class="input" value="${state.settings.cooldownWindow}" />
+          </div>
+          <div>
+            <label style="font-size:13px;font-weight:700;display:block;margin-bottom:6px;">修改管理员登录密码（留空则不修改）</label>
+            <input id="setNewAdminPwd" type="password" class="input" placeholder="输入新的管理员密码" />
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button id="saveSettingsBtn" class="btn btn-primary" type="button">保存策略</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+        state.settings.cooldownWindow = Math.max(1, Math.min(10, Number(document.getElementById('setCooldown').value) || 2));
+        const newPwd = (document.getElementById('setNewAdminPwd').value || '').trim();
+        if (newPwd) {
+          state.settings.adminPasswordHash = fakeSha256(newPwd);
+          document.getElementById('setNewAdminPwd').value = '';
+        }
+        saveState();
+        showToast(newPwd ? '策略与管理员密码已更新！' : '策略已保存', 'success');
+      });
+    }
+
+    // ==================== 5. 客户端一/二级菜单与防同质化拼图 ====================
+    function getClientActiveTemplate() {
+      const pub = getPublishedTemplates();
+      return pub.find(t => t.id === state.clientSession.selectedTemplateId) || pub[0];
+    }
+
+    function renderClientPortal() {
+      const activeCard = getActiveCardKey();
+      const cardBadge = document.getElementById('clientCardBadge');
+      if (cardBadge && activeCard) {
+        cardBadge.textContent = `卡密：${activeCard.code} · 剩 ${Math.max(0, activeCard.maxUses - activeCard.usedCount)} 次`;
+      }
+      const pubTpls = getPublishedTemplates();
+      const sel = document.getElementById('clientTemplateSelect');
+      sel.innerHTML = pubTpls.map(t => `<option value="${t.id}" ${t.id === state.clientSession.selectedTemplateId ? 'selected' : ''}>${t.name}</option>`).join('');
+      sel.onchange = () => {
+        state.clientSession.selectedTemplateId = sel.value;
+        state.clientSession.currentRecordId = null;
+        state.clientSession.viewLevel = 2;
+        saveState();
+        renderClientPortal();
+      };
+
+      const body = document.getElementById('clientBody');
+      if (state.clientSession.viewLevel === 2) {
+        renderClientDetailView(body, getClientActiveTemplate());
+      } else {
+        renderClientGalleryView(body, pubTpls);
+      }
+    }
+
+    function renderClientGalleryView(body, pubTpls) {
+      const cats = ['全部', ...Array.from(new Set(pubTpls.map(t => t.category)))];
+      const activeCat = state.clientSession.selectedCategory || '全部';
+      const filtered = activeCat === '全部' ? pubTpls : pubTpls.filter(t => t.category === activeCat);
+      body.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <h2 style="font-size:16px;font-weight:800;">一级菜单：选择模板类型</h2>
+          <div class="cat-tabs">
+            ${cats.map(c => `<button class="cat-tab ${activeCat === c ? 'active' : ''}" type="button" onclick="selectClientCategory('${c}')">${c}</button>`).join('')}
+          </div>
+        </div>
+        <div class="tpl-gallery">
+          ${filtered.map(t => {
+            const heads = (t.headAssetIds || []).map(getAssetById).filter(Boolean);
+            const tail = getAssetById(t.tailAssetId);
+            return `
+              <div class="tpl-card ${t.id === state.clientSession.selectedTemplateId ? 'active' : ''}" onclick="openClientTemplate('${t.id}')">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:15px;">${t.name}</strong>
+                  <span class="badge badge-blue">${t.category}</span>
+                </div>
+                <div class="strip-thumbs">
+                  ${heads.map(a => `<img class="strip-thumb" src="${a.url}" />`).join('')}
+                  <span style="font-size:12px;font-weight:700;color:var(--primary);">[换${t.middleCount}张]</span>
+                  ${tail ? `<img class="strip-thumb" src="${tail.url}" />` : ''}
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);">首${heads.length}固定 · 尾1固定 · 动态池 ${getTemplatePoolAssets(t).length} 张</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    window.selectClientCategory = (cat) => { state.clientSession.selectedCategory = cat; saveState(); renderClientPortal(); };
+    window.openClientTemplate = (id) => {
+      state.clientSession.selectedTemplateId = id;
+      state.clientSession.viewLevel = 2;
+      state.clientSession.currentRecordId = null;
+      saveState();
+      renderClientPortal();
+    };
+    window.backToClientGallery = () => { state.clientSession.viewLevel = 1; saveState(); renderClientPortal(); };
+
+    function renderClientDetailView(body, tpl) {
+      if (!tpl) { body.innerHTML = `<div class="card">暂无已发布模板。</div>`; return; }
+      const rec = state.records.find(r => r.id === state.clientSession.currentRecordId && r.templateId === tpl.id);
+      const heads = (tpl.headAssetIds || []).map(getAssetById).filter(Boolean);
+      const tail = getAssetById(tpl.tailAssetId);
+      const mids = rec ? rec.middleAssetIds.map(getAssetById).filter(Boolean) : [];
+      body.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <div style="font-size:13px;color:var(--text-muted);">
+            <button class="btn btn-outline btn-sm" type="button" onclick="backToClientGallery()">← 返回模板类型</button>
+            <span style="margin-left:8px;">${tpl.category} / <strong>${tpl.name}</strong></span>
+          </div>
+          <span class="badge badge-gray">动态池可用 ${getTemplatePoolAssets(tpl).length} 张</span>
+        </div>
+        <div class="collage-stage">
+          <div class="collage-frame">
+            <div class="collage-row" style="grid-template-columns:repeat(${heads.length || 1},1fr);">
+              ${heads.map((a, i) => `<div class="collage-slot"><img src="${a.url}" /><span class="collage-slot-tag">首图${i+1}·锁定</span></div>`).join('')}
+            </div>
+            <div class="collage-row" style="grid-template-columns:repeat(${mids.length === 4 ? 2 : Math.min(3, mids.length || tpl.middleCount)},1fr);">
+              ${mids.length ? mids.map((a, i) => `<div class="collage-slot"><img src="${a.url}" /><span class="collage-slot-tag mid">中${i+1}·已换</span></div>`).join('')
+                : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">待生成中间图 ${i+1}</div>`).join('')}
+            </div>
+            ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img src="${tail.url}" /><span class="collage-slot-tag">尾图·锁定</span></div></div>` : ''}
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-primary btn-lg" type="button" onclick="generateClientCollage(false)">一键生成拼图</button>
+            <button class="btn btn-outline btn-lg" type="button" onclick="generateClientCollage(true)">换一批中间图</button>
+            ${rec ? `<button class="btn btn-success btn-lg" type="button" onclick="exportCollageHd('${rec.id}')">导出高清到相册</button>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function pickMiddleAssets(tpl, k) {
+      const pool = getTemplatePoolAssets(tpl);
+      if (!pool.length) return [];
+      const coolIds = new Set(state.records.slice(0, state.settings.cooldownWindow).flatMap(r => r.middleAssetIds || []));
+      let candidates = pool.filter(a => !coolIds.has(a.id));
+      if (candidates.length < k) candidates = [...pool];
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      return candidates.slice(0, Math.min(k, candidates.length)).map(a => a.id);
+    }
+
+    window.generateClientCollage = (isShuffle) => {
+      if (isClientBusy) return;
+      const cardCheck = validateCardKey(state.auth?.clientCardCode);
+      if (!cardCheck.ok) {
+        showToast(cardCheck.msg, 'error');
+        state.auth.clientCardCode = null;
+        saveState(); renderMode(); return;
+      }
+      const tpl = getClientActiveTemplate();
+      if (!tpl) return showToast('暂无已发布模板', 'warning');
+      isClientBusy = true;
+      setTimeout(() => {
+        const midIds = pickMiddleAssets(tpl, tpl.middleCount);
+        const rec = {
+          id: `REC-${Date.now().toString().slice(-6)}`,
+          cardCode: cardCheck.card.code,
+          templateId: tpl.id,
+          templateVersion: tpl.version,
+          headAssetIds: [...(tpl.headAssetIds || [])],
+          middleAssetIds: midIds,
+          tailAssetId: tpl.tailAssetId,
+          createdAt: nowTimeStr()
+        };
+        state.records.unshift(rec);
+        state.clientSession.currentRecordId = rec.id;
+        cardCheck.card.usedCount = (cardCheck.card.usedCount || 0) + 1;
+        saveState();
+        isClientBusy = false;
+        showToast(isShuffle ? '已为您防同质化更换中间图！' : '拼图生成成功！', 'success');
+        renderClientPortal();
+      }, state.settings.debounceMs || 300);
+    };
+
+    window.exportCollageHd = async (recId) => {
+      const rec = state.records.find(r => r.id === recId); if (!rec) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const loadImg = (src) => new Promise(res => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = src;
+      });
+
+      const pad = 28, gap = 16;
+      const heads = rec.headAssetIds.map(getAssetById).filter(Boolean);
+      const mids = rec.middleAssetIds.map(getAssetById).filter(Boolean);
+      const tail = getAssetById(rec.tailAssetId);
+      const rows = [heads, mids, tail ? [tail] : []].filter(r => r.length > 0);
+      const rowH = Math.floor((canvas.height - pad * 2 - gap * (rows.length - 1)) / rows.length);
+
+      let y = pad;
+      for (const row of rows) {
+        const colW = Math.floor((canvas.width - pad * 2 - gap * (row.length - 1)) / row.length);
+        for (let i = 0; i < row.length; i++) {
+          const img = await loadImg(row[i].url);
+          if (img) ctx.drawImage(img, pad + i * (colW + gap), y, colW, rowH);
+        }
+        y += rowH + gap;
+      }
+
+      const link = document.createElement('a');
+      link.download = `智亿勇爆_${rec.templateId}_${rec.id}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('已合成 1080×1920 高清图并开始下载！', 'success');
+    };
+
+    renderMode();
+  </script>
+</body>
+</html>
