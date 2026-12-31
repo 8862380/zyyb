@@ -955,6 +955,12 @@
       }
     }
 
+    window.addEventListener('storage', event => {
+      if (event.key !== STORAGE_KEY || !event.newValue || isAdminRoute()) return;
+      state.assets = loadState().assets;
+      if (!document.getElementById('clientApp').classList.contains('hidden')) renderClientPortal();
+    });
+
     function getAssetById(id) {
       return state.assets.find(a => a.id === id) || sharedRotationPhotos.find(a => a.id === id);
     }
@@ -1329,6 +1335,7 @@
       const assets = state.assets.filter(asset => asset.status === status);
       const rotation = assets.filter(asset => asset.tag === '动态池' && !/^AST-\d{2}$/.test(asset.id));
       const title = isPublished ? '随机换图素材库' : '草稿库';
+      const rotationDrafts = !isPublished && rotation.length;
       setAdminHeader(`素材库管理 / ${title}`, title);
       const totalPages = Math.max(1, Math.ceil(assets.length / PHOTO_PAGE_SIZE));
       const page = libraryPages[status] = Math.min(libraryPages[status], totalPages - 1);
@@ -1338,6 +1345,7 @@
           <span>${isPublished ? `本机轮换照片 ${rotation.length} 张 · 已发布素材 ${assets.length} 张` : `草稿 ${assets.length} 张`}</span>
           <button id="libraryImport" class="btn btn-primary btn-sm" type="button">导入照片</button>
           ${isPublished ? `<button id="exportRotationLibrary" class="btn btn-outline btn-sm" type="button" ${rotation.length ? '' : 'disabled'}>导出轮换素材包</button>` : ''}
+          ${rotationDrafts ? `<button id="publishRotationDrafts" class="btn btn-success btn-sm" type="button">将 ${rotationDrafts} 张轮换草稿加入素材库</button>` : ''}
           ${isPublished ? '<small style="color:var(--text-muted);">将素材包发布到网站后，其他设备也能使用这些照片。</small>' : ''}
         </div>
         ${visible.length ? `<div class="asset-grid">${visible.map(a => `
@@ -1361,6 +1369,19 @@
         </div>` : ''}
       `;
       el.querySelector('#libraryImport').onclick = () => setAdminView('import');
+      const publishDrafts = el.querySelector('#publishRotationDrafts');
+      if (publishDrafts) publishDrafts.onclick = () => {
+        const ids = new Set(rotation.map(asset => asset.id));
+        const previous = state.assets;
+        state.assets = previous.map(asset => ids.has(asset.id) ? { ...asset, status: 'PUBLISHED' } : asset);
+        if (!saveState()) {
+          state.assets = previous;
+          return;
+        }
+        libraryPages.PUBLISHED = 0;
+        setAdminView('published');
+        showToast(`已将 ${ids.size} 张轮换照片加入素材库`, 'success');
+      };
       el.querySelectorAll('[data-asset-action]').forEach(button => {
         button.onclick = () => updateLibraryAsset(button.dataset.id, button.dataset.assetAction);
       });
