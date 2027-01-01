@@ -710,6 +710,8 @@
     }
     #clientLoginView .input { padding: 12px; font-size: 16px; }
     #clientLoginView .input::placeholder { color: #9facc2; }
+    #clientLoginView .input[aria-invalid="true"] { border-color: #fa8e8b; }
+    .client-login-error { min-height: 1.45em; color: #ffaaa7; font-size: 13px; line-height: 1.45; }
     #clientLoginView button:focus-visible, #clientLoginView input:focus-visible,
     #clientApp button:focus-visible, #clientApp select:focus-visible {
       outline: 2px solid #92e8f4;
@@ -831,9 +833,10 @@
       <form id="clientCardLoginForm" style="display:flex;flex-direction:column;gap:12px;">
         <div>
           <label for="cardKeyInput">访问卡密</label>
-          <input id="cardKeyInput" class="input mono" type="text" placeholder="请输入卡密" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <input id="cardKeyInput" class="input mono" type="text" placeholder="请输入卡密" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="clientCardLoginError" />
         </div>
         <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">验证卡密并进入</button>
+        <p id="clientCardLoginError" class="client-login-error" role="alert"></p>
       </form>
     </div>
   </div>
@@ -1346,10 +1349,29 @@
       document.getElementById('adminPwdInput').focus();
     }
 
+    const clientCardInput = document.getElementById('cardKeyInput');
+    const clientCardLoginError = document.getElementById('clientCardLoginError');
+
+    function setClientCardLoginError(message) {
+      clientCardLoginError.textContent = message;
+      if (message) {
+        clientCardInput.setAttribute('aria-invalid', 'true');
+      } else {
+        clientCardInput.removeAttribute('aria-invalid');
+      }
+    }
+
+    clientCardInput.addEventListener('input', () => setClientCardLoginError(''));
+
     document.getElementById('clientCardLoginForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const res = validateCardKey(document.getElementById('cardKeyInput').value);
-      if (!res.ok) return showToast(res.msg, 'error');
+      const res = validateCardKey(clientCardInput.value);
+      if (!res.ok) {
+        setClientCardLoginError(res.msg);
+        clientCardInput.focus();
+        return;
+      }
+      setClientCardLoginError('');
       state.auth.clientCardCode = res.card.code;
       state.clientSession.viewLevel = 1;
       saveState();
