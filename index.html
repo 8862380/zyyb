@@ -495,15 +495,15 @@
       .sidebar { transition: none; }
     }
 
-    /* 客户端夜色主题 */
+    /* 客户端科技背景 */
     body.client-theme {
-      --bg: #0a080b;
-      --surface: #1b1016;
-      --text: #fff4ee;
-      --text-muted: #d4bec5;
-      --border: #63333e;
-      --primary: #ff9c93;
-      --shadow: 0 15px 40px #07040744;
+      --bg: #070b16;
+      --surface: #11172b;
+      --text: #f5f7fc;
+      --text-muted: #b5c0d4;
+      --border: #33435e;
+      --primary: #91eaf4;
+      --shadow: 0 16px 44px #03061080;
       background: var(--bg);
       color: var(--text);
       color-scheme: dark;
@@ -514,65 +514,166 @@
       overflow: hidden;
       pointer-events: none;
     }
-    .client-atmosphere { z-index: 0; background: #10090d; }
+    .client-atmosphere {
+      --core-x: 73%;
+      --core-y: 47%;
+      z-index: 0;
+      background: #070b16;
+    }
     .client-bursts { z-index: 105; width: 100%; height: 100%; }
     .client-atmosphere::before {
       content: "";
       position: absolute;
       inset: -8%;
       background:
-        radial-gradient(ellipse at 76% 38%, #69202d99, transparent 54%),
-        radial-gradient(ellipse at 16% 88%, #63182670, transparent 58%),
-        radial-gradient(ellipse at 94% 76%, #ad421a33, transparent 38%),
-        linear-gradient(142deg, #09070a 7%, #1b0b13 50%, #0a080b 94%);
-      animation: client-nebula 32s ease-in-out infinite alternate;
-    }
-    .client-atmosphere::after {
-      content: "";
-      position: absolute;
-      inset: -65% -45%;
-      background: linear-gradient(145deg, transparent 46%, #f3492910 48%, #ffd39417 50%, #f349290c 52%, transparent 54%);
-      opacity: 0;
-      animation: client-sweep 28s linear 5s infinite;
+        radial-gradient(ellipse at 74% 39%, #233a64ab, transparent 51%),
+        radial-gradient(ellipse at 79% 71%, #432051a0, transparent 44%),
+        linear-gradient(135deg, #060813 6%, #0b1425 59%, #151025 100%);
+      animation: client-nebula 38s ease-in-out infinite alternate;
     }
     @keyframes client-nebula {
       from { transform: translate(-2%, 1%) scale(1); }
-      to { transform: translate(2%, -2%) scale(1.04); }
+      to { transform: translate(2%, -2%) scale(1.05); }
+    }
+    .client-data-grid {
+      position: absolute;
+      left: -35%;
+      right: -35%;
+      bottom: -4%;
+      height: 46%;
+      transform: perspective(650px) rotateX(39deg);
+      transform-origin: center bottom;
+      background-image: linear-gradient(#5ddbeb33 1px, transparent 1px), linear-gradient(90deg, #5ddbeb30 1px, transparent 1px);
+      background-size: 56px 42px;
+      mask-image: linear-gradient(transparent 0%, #000 58%, #0009 100%);
+      opacity: .77;
+    }
+    .client-core-halo, .client-puzzle-motif {
+      position: absolute;
+      left: var(--core-x);
+      top: var(--core-y);
+      width: min(42vw, 560px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+    }
+    .client-core-halo {
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd6a273 0%, #ff651e7d 12%, #e5453b3b 36%, transparent 67%);
+      animation: client-core-pulse 6.5s ease-in-out infinite;
+    }
+    @keyframes client-core-pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(.98); opacity: .72; }
+      50% { transform: translate(-50%, -50%) scale(1.09); opacity: .94; }
+    }
+    .client-puzzle-motif {
+      width: clamp(290px, 30vw, 450px);
+      transform: translate(-50%, -50%) rotate(-12deg);
+    }
+    .client-puzzle-motif::before, .client-puzzle-motif::after {
+      content: "";
+      position: absolute;
+      inset: -9%;
+      border: 1px solid #75d8fc36;
+      border-radius: 50%;
+    }
+    .client-puzzle-motif::after {
+      inset: -20%;
+      border-style: dashed;
+      border-color: #78b6ef25;
+    }
+    .client-puzzle-tiles {
+      position: absolute;
+      inset: 8%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      z-index: 1;
+    }
+    .client-puzzle-tiles span {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #84dff68c;
+      border-radius: 12px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 13px, #8bcffa19 14px 15px),
+        linear-gradient(138deg, #417caa20, #38689956);
+      box-shadow: inset 0 0 22px #7ad7fc24, 0 16px 30px #060b1b66;
+      animation: client-assemble 1.7s cubic-bezier(.19,.75,.23,1) both;
+    }
+    .client-puzzle-tiles span::after {
+      content: "";
+      position: absolute;
+      width: 145%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 1px solid #a5e8ff66;
+      box-shadow: 0 0 0 13px #91d8fb12, 0 0 0 26px #91d8fb13, 0 0 0 39px #91d8fb0e;
+    }
+    .client-puzzle-tiles span:nth-child(1) { --tile-x: -38px; --tile-y: -27px; }
+    .client-puzzle-tiles span:nth-child(2) { --tile-x: 34px; --tile-y: -33px; animation-delay: 80ms; }
+    .client-puzzle-tiles span:nth-child(3) { --tile-x: -36px; --tile-y: 30px; animation-delay: 140ms; }
+    .client-puzzle-tiles span:nth-child(4) { --tile-x: 37px; --tile-y: 33px; animation-delay: 200ms; }
+    .client-puzzle-tiles span:nth-child(1)::after { right: -66%; bottom: -68%; }
+    .client-puzzle-tiles span:nth-child(2)::after { left: -66%; bottom: -68%; }
+    .client-puzzle-tiles span:nth-child(3)::after { right: -66%; top: -68%; }
+    .client-puzzle-tiles span:nth-child(4)::after { left: -66%; top: -68%; }
+    @keyframes client-assemble {
+      from { opacity: .24; transform: translate(var(--tile-x), var(--tile-y)) scale(.9); }
+      to { opacity: 1; transform: translate(0, 0) scale(1); }
+    }
+    .client-scan {
+      position: absolute;
+      z-index: 2;
+      inset: 7%;
+      overflow: hidden;
+      border-radius: 13px;
+    }
+    .client-scan::before {
+      content: "";
+      position: absolute;
+      inset: -35%;
+      background: linear-gradient(138deg, transparent 45%, #ffac5822 48%, #fdf1ba70 50%, #60e6ff35 51%, transparent 55%);
+      opacity: 0;
+      animation: client-sweep 29s linear 4s infinite;
     }
     @keyframes client-sweep {
-      0% { opacity: 0; transform: translate(-36%, 32%); }
-      3% { opacity: 1; }
-      8% { opacity: 0; transform: translate(36%, -32%); }
-      100% { opacity: 0; transform: translate(36%, -32%); }
+      0% { opacity: 0; transform: translate(-52%, 47%); }
+      2% { opacity: .8; }
+      7% { opacity: 0; transform: translate(52%, -47%); }
+      100% { opacity: 0; transform: translate(52%, -47%); }
     }
     #clientAmbientCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .client-puzzle-motif {
+    .client-motion-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 36px;
+      padding: 5px 9px;
+      border: 1px solid #4d6881;
+      border-radius: 8px;
+      background: #121c31;
+      color: #e2effa;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .client-motion-toggle:hover:not(:disabled) { background: #1e3147; }
+    .client-motion-toggle:disabled { cursor: default; }
+    .client-motion-toggle [data-motion-state] {
+      min-width: 20px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: #273147;
+      color: #e1eaf4;
+      text-align: center;
+    }
+    .client-motion-toggle[aria-pressed="true"] [data-motion-state] { background: #164354; color: #b5f5ff; }
+    #clientLoginView > .client-motion-toggle {
       position: absolute;
-      top: 49%;
-      left: 72%;
-      width: clamp(240px, 31vw, 470px);
-      aspect-ratio: 1;
-      transform: translate(-50%, -53%) rotate(-15deg);
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      opacity: .72;
-    }
-    .client-puzzle-motif span {
-      border: 1px solid #ff937a40;
-      border-radius: 19%;
-      background:
-        radial-gradient(ellipse at 100% 100%, #ff73372b 0%, transparent 70%),
-        repeating-radial-gradient(ellipse at 85% 105%, transparent 0 16px, #fa806823 17px 18px, transparent 19px 26px),
-        linear-gradient(150deg, #4a172651, #200d18b0);
-      box-shadow: inset 0 0 26px #ffd2a30c, 0 12px 28px #0c070b66;
-    }
-    .client-puzzle-motif span:nth-child(2) { transform: translate(13%, -11%); }
-    .client-puzzle-motif span:nth-child(3) { transform: translate(-10%, 9%); }
-    .client-puzzle-motif span:nth-child(4) {
-      transform: translate(7%, 5%);
-      background-color: #612121;
-      border-color: #ffc08157;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(16px, env(safe-area-inset-right));
     }
     #clientLoginView, #clientApp { position: relative; z-index: 1; background: transparent; }
     #clientLoginView {
@@ -585,67 +686,67 @@
       gap: 22px;
     }
     #clientLoginView .auth-card, #clientApp .tpl-card, #clientApp .collage-stage, #clientApp .card {
-      background: #22141ded;
-      border: 1px solid #aa596444;
+      background: #10182ced;
+      border: 1px solid #7ec7e44c;
       border-radius: 18px;
       box-shadow: var(--shadow);
     }
     @supports (backdrop-filter: blur(8px)) {
       #clientLoginView .auth-card, #clientApp .collage-stage {
-        background: #22141de0;
+        background: #10182ce0;
         backdrop-filter: blur(9px);
       }
     }
     #clientLoginView .auth-card-logo {
       margin: 0;
-      color: #fff4ee;
+      color: #f8f8fc;
       background: linear-gradient(145deg, #bd2342, #b53b1c);
-      border: 1px solid #ff9b7277;
+      border: 1px solid #ffac7777;
       border-radius: 15px;
-      box-shadow: 0 9px 27px #b8273e3b;
+      box-shadow: 0 9px 27px #e2543d3b;
     }
     .client-login-title { margin-top: 15px; font-size: clamp(29px, 4vw, 44px); line-height: 1.13; font-weight: 800; }
     .client-login-subtitle { margin-top: 10px; font-size: 14px; color: var(--text-muted); }
     .client-login-note { font-size: 12px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
-    .client-login-note .mono { color: #ffd4b0; }
+    .client-login-note .mono { color: #c4ecf8; }
     #clientLoginView label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
     #clientLoginView .input, #clientApp .select {
-      background: #130b11;
-      border-color: #794351;
+      background: #090f20;
+      border-color: #466381;
       color: var(--text);
     }
     #clientLoginView .input { padding: 12px; font-size: 16px; }
-    #clientLoginView .input::placeholder { color: #bd9faa; }
+    #clientLoginView .input::placeholder { color: #9facc2; }
     #clientLoginView button:focus-visible, #clientLoginView input:focus-visible,
     #clientApp button:focus-visible, #clientApp select:focus-visible {
-      outline: 2px solid #ffbb8d;
+      outline: 2px solid #92e8f4;
       outline-offset: 3px;
     }
     #clientApp .client-header {
-      background: #150b11e8;
-      border-color: #a9606440;
+      background: #0b1325ed;
+      border-color: #71bed24a;
     }
     .client-template-label { color: var(--text-muted); font-size: 12px; font-weight: 600; }
     #clientApp .cat-tab, #clientApp .btn-outline {
-      background: #24131cdc;
-      color: #f9dbe0;
-      border-color: #754650;
+      background: #132138e0;
+      color: #deedf6;
+      border-color: #506d8a;
     }
-    #clientApp .cat-tab.active, #clientApp .btn-outline:hover { background: #552436; border-color: #b67078; color: #fff4ee; }
+    #clientApp .cat-tab.active, #clientApp .btn-outline:hover { background: #21425b; border-color: #8bcfe2; color: #f8f8fc; }
     #clientApp .tpl-card { text-align: left; color: var(--text); font-family: inherit; }
-    #clientApp .tpl-card:hover { border-color: #d2877d; }
-    #clientApp .tpl-card.active { border-color: #e18b82; box-shadow: 0 8px 24px #9b29382d; }
-    #clientApp .badge-blue { background: #55283b; color: #ffd5dc; }
-    #clientApp .badge-gray { background: #37232c; color: #f0d1d7; }
+    #clientApp .tpl-card:hover { border-color: #8bcfe2; }
+    #clientApp .tpl-card.active { border-color: #9ce7f3; box-shadow: 0 8px 24px #4fbbde30; }
+    #clientApp .badge-blue { background: #1d3a52; color: #d0f4ff; }
+    #clientApp .badge-gray { background: #253249; color: #dfedf9; }
     #clientApp .badge-green { background: #473225; color: #ffdaaa; }
-    #clientApp .collage-frame { background: #120b10; }
-    #clientApp .collage-slot { background: #38212d; }
+    #clientApp .collage-frame { background: #091021; }
+    #clientApp .collage-slot { background: #203047; }
     .client-slot-placeholder {
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 4px;
-      color: #dfc0cb;
+      color: #d0e3f0;
       font-size: 12px;
       text-align: center;
     }
@@ -667,17 +768,33 @@
     .client-theme .toast.success { background: #332116; color: #ffe2b5; border: 1px solid #a96e3a; }
     .client-theme .toast.warning { background: #481e17; color: #ffd8a3; border: 1px solid #9d623e; }
     @media (max-width: 768px) {
-      #clientLoginView { justify-content: center; padding: 22px 16px; }
-      .client-puzzle-motif { left: 79%; top: 34%; opacity: .39; }
-      .client-atmosphere::after { animation-duration: 36s; }
+      #clientLoginView { justify-content: center; padding: 65px 16px 22px; }
+      .client-atmosphere { --core-x: 68%; --core-y: 34%; }
+      .client-core-halo { width: min(85vw, 380px); }
+      .client-puzzle-motif { width: min(69vw, 300px); opacity: .65; }
+      .client-data-grid { bottom: -7%; height: 40%; background-size: 40px 32px; }
+      #clientApp .client-header { padding: 12px 16px; }
       #clientApp .tpl-gallery { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
       #clientApp .collage-stage { padding: 12px; }
     }
     .client-motion-paused .client-atmosphere::before,
-    .client-motion-paused .client-atmosphere::after,
+    .client-motion-paused .client-core-halo,
+    .client-motion-paused .client-puzzle-tiles span,
+    .client-motion-paused .client-scan::before,
     .client-motion-paused #clientApp .client-generate { animation-play-state: paused; }
+    .client-motion-off .client-atmosphere::before,
+    .client-motion-off .client-core-halo,
+    .client-motion-off .client-puzzle-tiles span,
+    .client-motion-off .client-scan::before,
+    .client-motion-off #clientApp .client-generate:not(:disabled) { animation: none; }
+    .client-motion-off #clientApp .tpl-card,
+    .client-motion-off #clientApp .btn,
+    .client-motion-off #clientLoginView .btn { transition: none; }
+    .client-motion-off #clientApp .tpl-card:hover { transform: none; }
+    .client-motion-off.client-theme .toast { animation: none; }
     @media (prefers-reduced-motion: reduce) {
-      .client-atmosphere::before, .client-atmosphere::after, #clientApp .client-generate:not(:disabled) { animation: none; }
+      .client-atmosphere::before, .client-core-halo, .client-puzzle-tiles span,
+      .client-scan::before, #clientApp .client-generate:not(:disabled) { animation: none; }
       #clientApp .tpl-card, #clientApp .btn, #clientLoginView .btn { transition: none; }
       #clientApp .tpl-card:hover { transform: none; }
       .client-theme .toast { animation: none; }
@@ -699,13 +816,19 @@
   </header>
 
   <div id="clientAtmosphere" class="client-atmosphere hidden" aria-hidden="true">
-    <div class="client-puzzle-motif"><span></span><span></span><span></span><span></span></div>
+    <div class="client-data-grid"></div>
+    <div class="client-core-halo"></div>
+    <div class="client-puzzle-motif">
+      <div class="client-puzzle-tiles"><span></span><span></span><span></span><span></span></div>
+      <div class="client-scan"></div>
+    </div>
     <canvas id="clientAmbientCanvas"></canvas>
   </div>
   <canvas id="clientBurstCanvas" class="client-bursts hidden" aria-hidden="true"></canvas>
 
   <!-- ==================== 客户卡密登录门禁 ==================== -->
   <div id="clientLoginView" class="auth-screen hidden">
+    <button type="button" class="client-motion-toggle" data-client-motion aria-pressed="true">动态背景 <span aria-hidden="true" data-motion-state>开</span></button>
     <div class="auth-card">
       <div>
         <div class="auth-card-logo" aria-hidden="true">智</div>
@@ -774,7 +897,8 @@
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <label for="clientTemplateSelect" class="client-template-label">选择模板</label>
-        <select id="clientTemplateSelect" class="select" style="width:auto;min-width:190px;"></select>
+        <select id="clientTemplateSelect" class="select" style="width:auto;min-width:145px;"></select>
+        <button type="button" class="client-motion-toggle" data-client-motion aria-pressed="true">动态背景 <span aria-hidden="true" data-motion-state>开</span></button>
       </div>
     </header>
     <main id="clientBody" class="client-body"></main>
@@ -2165,6 +2289,10 @@
       const overlay = effects.getContext('2d');
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
       const compact = matchMedia('(max-width: 768px), (pointer: coarse)');
+      const toggles = [...document.querySelectorAll('[data-client-motion]')];
+      const preferenceKey = 'zyyb-client-motion';
+      let preferred = true;
+      try { preferred = localStorage.getItem(preferenceKey) !== 'off'; } catch (error) { /* Settings are optional. */ }
       let active = false;
       let running = false;
       let frame = 0;
@@ -2172,6 +2300,8 @@
       let intro = 0;
       let width = 0;
       let height = 0;
+      let centerX = 0;
+      let centerY = 0;
       let pointerX = 0;
       let pointerY = 0;
       let offsetX = 0;
@@ -2183,49 +2313,57 @@
         if (!running) return;
         width = window.innerWidth;
         height = window.innerHeight;
+        const sceneStyle = getComputedStyle(scene);
+        centerX = width * parseFloat(sceneStyle.getPropertyValue('--core-x')) / 100;
+        centerY = height * parseFloat(sceneStyle.getPropertyValue('--core-y')) / 100;
         const scale = compact.matches ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
         for (const [layer, context] of [[canvas, ambient], [effects, overlay]]) {
           layer.width = Math.round(width * scale);
           layer.height = Math.round(height * scale);
           context.setTransform(scale, 0, 0, scale, 0, 0);
         }
-        motes = Array.from({ length: compact.matches ? 10 : 28 }, (_, index) => ({
-          x: Math.random(), y: Math.random(),
-          phase: Math.random() * Math.PI * 2,
-          size: index < (compact.matches ? 3 : 5) ? 15 + Math.random() * 20 : 1 + Math.random() * 2,
-          tile: index < (compact.matches ? 3 : 5)
-        }));
+        motes = Array.from({ length: compact.matches ? 11 : 32 }, (_, index) => {
+          const tile = index < (compact.matches ? 3 : 5);
+          return {
+            x: (index % 8 + .5 + Math.random() * .28) / 8,
+            y: ((index * 3 % 9) + .5) / 9,
+            phase: Math.random() * Math.PI * 2,
+            delay: 850 + Math.random() * 950,
+            size: tile ? 9 + Math.random() * 12 : 1.2 + Math.random() * 1.9,
+            tile
+          };
+        });
       }
 
       function drawMote(mote, now) {
-        const wave = now / 4500 + mote.phase;
-        const gather = mote.tile ? Math.max(0, 1 - (now - intro) / 1650) ** 1.5 : 0;
-        const centerX = width * (compact.matches ? .79 : .72);
-        const centerY = height * .46;
-        const orbitX = mote.tile ? centerX + Math.cos(mote.phase) * Math.min(width * .27, 340) : mote.x * width;
-        const orbitY = mote.tile ? centerY + Math.sin(mote.phase) * Math.min(height * .33, 250) : mote.y * height;
-        const x = orbitX + (centerX - orbitX) * (1 - gather) * (mote.tile ? .2 : 0)
-          + Math.sin(wave) * 19 + offsetX;
-        const y = orbitY + (centerY - orbitY) * (1 - gather) * (mote.tile ? .2 : 0)
-          + Math.cos(wave * .8) * 13 + offsetY;
+        const elapsed = now - intro;
+        const phase = now / 5400 + mote.phase;
         ambient.beginPath();
         if (mote.tile) {
+          const gather = 1 - Math.max(0, 1 - elapsed / 1900) ** 2;
+          const distance = (1 - gather * .57) * Math.min(width * .25, height * .34, 270);
+          const x = centerX + Math.cos(mote.phase) * distance + Math.sin(phase) * 14 + offsetX;
+          const y = centerY + Math.sin(mote.phase) * distance + Math.cos(phase) * 12 + offsetY;
           ambient.save();
           ambient.translate(x, y);
-          ambient.rotate(mote.phase + Math.sin(wave) * .27);
-          ambient.roundRect(-mote.size / 2, -mote.size / 2, mote.size, mote.size, 4);
-          ambient.fillStyle = '#ff614216';
-          ambient.strokeStyle = '#ff997051';
+          ambient.rotate(mote.phase + Math.sin(phase) * .2);
+          ambient.roundRect(-mote.size / 2, -mote.size / 2, mote.size, mote.size, 3);
+          ambient.fillStyle = '#6ddff735';
+          ambient.strokeStyle = '#9feeff9c';
           ambient.fill();
           ambient.stroke();
           ambient.restore();
-        } else {
-          ambient.globalAlpha = .33 + Math.sin(wave) * .14;
-          ambient.fillStyle = '#ff9f71';
-          ambient.arc(x, y, mote.size / 2, 0, Math.PI * 2);
-          ambient.fill();
-          ambient.globalAlpha = 1;
+          return;
         }
+
+        const travel = ((elapsed / (11000 + mote.delay * 4)) + mote.phase / (Math.PI * 2)) % 1;
+        const x = mote.x * width + (centerX - mote.x * width) * travel + offsetX;
+        const y = mote.y * height + (centerY - mote.y * height) * travel + Math.sin(phase) * 11 + offsetY;
+        ambient.globalAlpha = Math.sin(travel * Math.PI) * .66;
+        ambient.fillStyle = travel > .83 ? '#ff9f77' : '#6ee8ff';
+        ambient.rect(x, y, mote.size, mote.size);
+        ambient.fill();
+        ambient.globalAlpha = 1;
       }
 
       function draw(now) {
@@ -2256,8 +2394,16 @@
       }
 
       function syncMotion() {
-        document.body.classList.toggle('client-motion-paused', document.hidden);
-        const canAnimate = Boolean(active && !document.hidden && !reduced.matches && ambient && overlay);
+        const allowed = preferred && !reduced.matches;
+        for (const toggle of toggles) {
+          toggle.setAttribute('aria-pressed', String(allowed));
+          toggle.disabled = reduced.matches;
+          toggle.title = reduced.matches ? '系统已开启减少动态效果' : '';
+          toggle.querySelector('[data-motion-state]').textContent = allowed ? '开' : '关';
+        }
+        document.body.classList.toggle('client-motion-off', active && !allowed);
+        document.body.classList.toggle('client-motion-paused', active && document.hidden);
+        const canAnimate = Boolean(active && allowed && !document.hidden && ambient && overlay);
         if (canAnimate === running) return;
         running = canAnimate;
         effects.classList.toggle('hidden', !running);
@@ -2273,6 +2419,18 @@
         }
       }
 
+      for (const toggle of toggles) {
+        toggle.addEventListener('click', () => {
+          preferred = !preferred;
+          try { localStorage.setItem(preferenceKey, preferred ? 'on' : 'off'); } catch (error) { /* Keep the setting for this visit. */ }
+          syncMotion();
+        });
+      }
+      window.addEventListener('storage', event => {
+        if (event.key !== preferenceKey) return;
+        preferred = event.newValue !== 'off';
+        syncMotion();
+      });
       document.addEventListener('visibilitychange', syncMotion);
       reduced.addEventListener('change', syncMotion);
       compact.addEventListener('change', () => {
