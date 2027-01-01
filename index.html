@@ -2081,7 +2081,7 @@
       const filtered = activeCat === '全部' ? pubTpls : pubTpls.filter(t => t.category === activeCat);
       body.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <h2 style="font-size:16px;font-weight:800;">选择拼图模板</h2>
+          <h2 style="font-size:16px;font-weight:800;">选择模板</h2>
           <div class="cat-tabs">
             ${cats.map(c => `<button class="cat-tab ${activeCat === c ? 'active' : ''}" type="button" onclick="selectClientCategory('${c}')">${escapeAssetText(clientTemplateCategory(c))}</button>`).join('')}
           </div>
