@@ -787,7 +787,6 @@
         <h1 style="font-size:18px;font-weight:800;">智勇亿燃 · 一键拼图</h1>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span id="clientCardBadge" class="badge badge-green mono" style="padding:5px 10px;font-size:11px;">卡密有效</span>
         <label for="clientTemplateSelect" class="client-template-label">选择模板</label>
         <select id="clientTemplateSelect" class="select" style="width:auto;min-width:190px;"></select>
         <button id="clientLogoutBtn" class="btn btn-outline btn-sm" type="button">退出卡密</button>
@@ -1178,12 +1177,6 @@
     function getClientPortalUrl() { return window.location.href.split('#')[0].split('?')[0]; }
     function getAdminPortalUrl() { return `${getClientPortalUrl()}#admin`; }
 
-    function getActiveCardKey() {
-      const code = state.auth?.clientCardCode;
-      if (!code) return null;
-      return (state.cardKeys || []).find(k => k.code === code) || null;
-    }
-
     function validateCardKey(code) {
       const clean = String(code || '').trim().toUpperCase();
       if (!clean) return { ok: false, msg: '请输入卡密' };
@@ -1260,7 +1253,7 @@
       state.auth.clientCardCode = res.card.code;
       state.clientSession.viewLevel = 1;
       saveState();
-      showToast(`卡密验证成功！剩余可用 ${res.card.maxUses - res.card.usedCount} 次`, 'success');
+      showToast('卡密验证成功', 'success');
       renderMode();
     });
 
@@ -1947,11 +1940,6 @@
     }
 
     function renderClientPortal() {
-      const activeCard = getActiveCardKey();
-      const cardBadge = document.getElementById('clientCardBadge');
-      if (cardBadge && activeCard) {
-        cardBadge.textContent = `卡密：${activeCard.code} · 剩 ${Math.max(0, activeCard.maxUses - activeCard.usedCount)} 次`;
-      }
       const pubTpls = getPublishedTemplates();
       const sel = document.getElementById('clientTemplateSelect');
       sel.innerHTML = pubTpls.map(t => `<option value="${t.id}" ${t.id === state.clientSession.selectedTemplateId ? 'selected' : ''}>${t.name}</option>`).join('');
