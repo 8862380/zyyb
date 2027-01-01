@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>智亿勇爆 · 双端分离素材与拼图工作台</title>
+  <title>智勇亿燃 · 一键拼图</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -506,6 +506,197 @@
     @media (prefers-reduced-motion: reduce) {
       .sidebar { transition: none; }
     }
+
+    /* 客户端夜色主题 */
+    body.client-theme {
+      --bg: #0a080b;
+      --surface: #1b1016;
+      --text: #fff4ee;
+      --text-muted: #d4bec5;
+      --border: #63333e;
+      --primary: #ff9c93;
+      --shadow: 0 15px 40px #07040744;
+      background: var(--bg);
+      color: var(--text);
+      color-scheme: dark;
+    }
+    .client-atmosphere, .client-bursts {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .client-atmosphere { z-index: 0; background: #10090d; }
+    .client-bursts { z-index: 105; width: 100%; height: 100%; }
+    .client-atmosphere::before {
+      content: "";
+      position: absolute;
+      inset: -8%;
+      background:
+        radial-gradient(ellipse at 76% 38%, #69202d99, transparent 54%),
+        radial-gradient(ellipse at 16% 88%, #63182670, transparent 58%),
+        radial-gradient(ellipse at 94% 76%, #ad421a33, transparent 38%),
+        linear-gradient(142deg, #09070a 7%, #1b0b13 50%, #0a080b 94%);
+      animation: client-nebula 32s ease-in-out infinite alternate;
+    }
+    .client-atmosphere::after {
+      content: "";
+      position: absolute;
+      inset: -65% -45%;
+      background: linear-gradient(145deg, transparent 46%, #f3492910 48%, #ffd39417 50%, #f349290c 52%, transparent 54%);
+      opacity: 0;
+      animation: client-sweep 28s linear 5s infinite;
+    }
+    @keyframes client-nebula {
+      from { transform: translate(-2%, 1%) scale(1); }
+      to { transform: translate(2%, -2%) scale(1.04); }
+    }
+    @keyframes client-sweep {
+      0% { opacity: 0; transform: translate(-36%, 32%); }
+      3% { opacity: 1; }
+      8% { opacity: 0; transform: translate(36%, -32%); }
+      100% { opacity: 0; transform: translate(36%, -32%); }
+    }
+    #clientAmbientCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .client-puzzle-motif {
+      position: absolute;
+      top: 49%;
+      left: 72%;
+      width: clamp(240px, 31vw, 470px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -53%) rotate(-15deg);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      opacity: .72;
+    }
+    .client-puzzle-motif span {
+      border: 1px solid #ff937a40;
+      border-radius: 19%;
+      background:
+        radial-gradient(ellipse at 100% 100%, #ff73372b 0%, transparent 70%),
+        repeating-radial-gradient(ellipse at 85% 105%, transparent 0 16px, #fa806823 17px 18px, transparent 19px 26px),
+        linear-gradient(150deg, #4a172651, #200d18b0);
+      box-shadow: inset 0 0 26px #ffd2a30c, 0 12px 28px #0c070b66;
+    }
+    .client-puzzle-motif span:nth-child(2) { transform: translate(13%, -11%); }
+    .client-puzzle-motif span:nth-child(3) { transform: translate(-10%, 9%); }
+    .client-puzzle-motif span:nth-child(4) {
+      transform: translate(7%, 5%);
+      background-color: #612121;
+      border-color: #ffc08157;
+    }
+    #clientLoginView, #clientApp { position: relative; z-index: 1; background: transparent; }
+    #clientLoginView {
+      justify-content: flex-start;
+      padding: 32px max(24px, calc((100% - 1000px) / 2));
+    }
+    #clientLoginView .auth-card {
+      max-width: 400px;
+      padding: clamp(23px, 4.6vw, 36px);
+      gap: 22px;
+    }
+    #clientLoginView .auth-card, #clientApp .tpl-card, #clientApp .collage-stage, #clientApp .card {
+      background: #22141ded;
+      border: 1px solid #aa596444;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+    @supports (backdrop-filter: blur(8px)) {
+      #clientLoginView .auth-card, #clientApp .collage-stage {
+        background: #22141de0;
+        backdrop-filter: blur(9px);
+      }
+    }
+    #clientLoginView .auth-card-logo {
+      margin: 0;
+      color: #fff4ee;
+      background: linear-gradient(145deg, #bd2342, #b53b1c);
+      border: 1px solid #ff9b7277;
+      border-radius: 15px;
+      box-shadow: 0 9px 27px #b8273e3b;
+    }
+    .client-login-title { margin-top: 15px; font-size: clamp(29px, 4vw, 44px); line-height: 1.13; font-weight: 800; }
+    .client-login-subtitle { margin-top: 10px; font-size: 14px; color: var(--text-muted); }
+    .client-login-note { font-size: 12px; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
+    .client-login-note .mono { color: #ffd4b0; }
+    #clientLoginView label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
+    #clientLoginView .input, #clientApp .select {
+      background: #130b11;
+      border-color: #794351;
+      color: var(--text);
+    }
+    #clientLoginView .input { padding: 12px; font-size: 16px; }
+    #clientLoginView .input::placeholder { color: #bd9faa; }
+    #clientLoginView button:focus-visible, #clientLoginView input:focus-visible,
+    #clientApp button:focus-visible, #clientApp select:focus-visible {
+      outline: 2px solid #ffbb8d;
+      outline-offset: 3px;
+    }
+    #clientApp .client-header {
+      background: #150b11e8;
+      border-color: #a9606440;
+    }
+    .client-header-subtitle { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+    .client-template-label { color: var(--text-muted); font-size: 12px; font-weight: 600; }
+    #clientApp .cat-tab, #clientApp .btn-outline {
+      background: #24131cdc;
+      color: #f9dbe0;
+      border-color: #754650;
+    }
+    #clientApp .cat-tab.active, #clientApp .btn-outline:hover { background: #552436; border-color: #b67078; color: #fff4ee; }
+    #clientApp .tpl-card { text-align: left; color: var(--text); font-family: inherit; }
+    #clientApp .tpl-card:hover { border-color: #d2877d; }
+    #clientApp .tpl-card.active { border-color: #e18b82; box-shadow: 0 8px 24px #9b29382d; }
+    #clientApp .badge-blue { background: #55283b; color: #ffd5dc; }
+    #clientApp .badge-gray { background: #37232c; color: #f0d1d7; }
+    #clientApp .badge-green { background: #473225; color: #ffdaaa; }
+    #clientApp .collage-frame { background: #120b10; }
+    #clientApp .collage-slot { background: #38212d; }
+    #clientApp .collage-slot-tag { background: #130a10e8; }
+    #clientApp .collage-slot-tag.mid { background: #682d40e8; }
+    .client-slot-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      color: #dfc0cb;
+      font-size: 12px;
+      text-align: center;
+    }
+    #clientLoginView .btn-primary, #clientApp .btn-primary {
+      border-color: #ff9c7766;
+      background: linear-gradient(115deg, #b51e3a, #a93820);
+      color: #fff;
+    }
+    #clientLoginView .btn-primary:hover:not(:disabled), #clientApp .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(115deg, #bd2841, #b14325);
+    }
+    #clientApp .client-generate:not(:disabled) { animation: client-button-glow 5s ease-in-out infinite; }
+    @keyframes client-button-glow {
+      0%, 100% { box-shadow: 0 0 0 1px #f45a4020, 0 0 12px #f45a4025; }
+      50% { box-shadow: 0 0 0 3px #ff7c4f30, 0 0 24px #f4544050; }
+    }
+    #clientApp .client-export { background: #ffcf84; color: #271308; border-color: #ffda9d; }
+    #clientApp .client-export:hover { background: #ffdeaa; }
+    .client-theme .toast.success { background: #332116; color: #ffe2b5; border: 1px solid #a96e3a; }
+    .client-theme .toast.warning { background: #481e17; color: #ffd8a3; border: 1px solid #9d623e; }
+    @media (max-width: 768px) {
+      #clientLoginView { justify-content: center; padding: 22px 16px; }
+      .client-puzzle-motif { left: 79%; top: 34%; opacity: .39; }
+      .client-atmosphere::after { animation-duration: 36s; }
+      #clientApp .tpl-gallery { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+      #clientApp .collage-stage { padding: 12px; }
+    }
+    .client-motion-paused .client-atmosphere::before,
+    .client-motion-paused .client-atmosphere::after,
+    .client-motion-paused #clientApp .client-generate { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) {
+      .client-atmosphere::before, .client-atmosphere::after, #clientApp .client-generate:not(:disabled) { animation: none; }
+      #clientApp .tpl-card, #clientApp .btn, #clientLoginView .btn { transition: none; }
+      #clientApp .tpl-card:hover { transform: none; }
+      .client-theme .toast { animation: none; }
+    }
   </style>
 </head>
 <body>
@@ -522,24 +713,28 @@
     </div>
   </header>
 
+  <div id="clientAtmosphere" class="client-atmosphere hidden" aria-hidden="true">
+    <div class="client-puzzle-motif"><span></span><span></span><span></span><span></span></div>
+    <canvas id="clientAmbientCanvas"></canvas>
+  </div>
+  <canvas id="clientBurstCanvas" class="client-bursts hidden" aria-hidden="true"></canvas>
+
   <!-- ==================== 客户卡密登录门禁 ==================== -->
   <div id="clientLoginView" class="auth-screen hidden">
     <div class="auth-card">
-      <div style="text-align:center;">
-        <div class="auth-card-logo">智</div>
-        <h1 style="font-size:21px;font-weight:800;margin-top:14px;color:#0f172a;">智亿勇爆</h1>
-        <p style="font-size:13px;color:#64748b;margin-top:4px;">请输入专属卡密后进入拼图生成页</p>
+      <div>
+        <div class="auth-card-logo" aria-hidden="true">智</div>
+        <h1 class="client-login-title">智勇亿燃</h1>
+        <p class="client-login-subtitle">输入访问卡密，进入一键拼图工作台。</p>
       </div>
       <form id="clientCardLoginForm" style="display:flex;flex-direction:column;gap:12px;">
         <div>
-          <label for="cardKeyInput" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;color:#334155;">访问卡密</label>
-          <input id="cardKeyInput" class="input mono" type="text" placeholder="例如：ZYYB-DEMO-2027" autocomplete="off" style="padding:11px 12px;font-size:14px;text-align:center;letter-spacing:1px;" />
+          <label for="cardKeyInput">访问卡密</label>
+          <input id="cardKeyInput" class="input mono" type="text" placeholder="请输入卡密" autocomplete="off" autocapitalize="characters" spellcheck="false" />
         </div>
         <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">验证卡密并进入</button>
       </form>
-      <div style="font-size:11px;color:#94a3b8;text-align:center;line-height:1.6;">
-        演示体验卡密：<span class="mono" style="color:#475569;font-weight:700;">ZYYB-DEMO-2027</span>（可在运营后台自行生成与管控）
-      </div>
+      <div class="client-login-note">体验卡密 <span class="mono">ZYYB-DEMO-2027</span></div>
     </div>
   </div>
 
@@ -590,17 +785,17 @@
   <div id="clientApp" class="hidden">
     <header class="client-header">
       <div>
-        <h1 style="font-size:18px;font-weight:800;">智亿勇爆 · 一键拼图生成</h1>
-        <p style="font-size:12px;color:#64748b;">首尾锁定 + 中间防同质化轮换 + 高清导出相册</p>
+        <h1 style="font-size:18px;font-weight:800;">智勇亿燃 · 一键拼图</h1>
+        <p class="client-header-subtitle">固定首尾图，随机换中间图，支持高清导出</p>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span id="clientCardBadge" class="badge badge-green mono" style="padding:5px 10px;font-size:11px;">卡密有效</span>
-        <label for="clientTemplateSelect" style="font-size:12px;color:#64748b;font-weight:600;">选择模板：</label>
+        <label for="clientTemplateSelect" class="client-template-label">选择模板</label>
         <select id="clientTemplateSelect" class="select" style="width:auto;min-width:190px;"></select>
         <button id="clientLogoutBtn" class="btn btn-outline btn-sm" type="button">退出卡密</button>
       </div>
     </header>
-    <div id="clientBody" class="client-body"></div>
+    <main id="clientBody" class="client-body"></main>
   </div>
 
   <script>
@@ -1007,6 +1202,8 @@
 
     function renderMode() {
       const adminRoute = isAdminRoute();
+      clientMotion.setActive(!adminRoute);
+      document.title = adminRoute ? '智亿勇爆 · 运营工作台' : '智勇亿燃 · 一键拼图';
       if (!adminRoute) setAdminMenuOpen(false);
       document.getElementById('adminTopBar').classList.add('hidden');
       document.getElementById('adminLoginView').classList.add('hidden');
@@ -1783,7 +1980,7 @@
       const filtered = activeCat === '全部' ? pubTpls : pubTpls.filter(t => t.category === activeCat);
       body.innerHTML = `
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <h2 style="font-size:16px;font-weight:800;">一级菜单：选择模板类型</h2>
+          <h2 style="font-size:16px;font-weight:800;">选择拼图模板</h2>
           <div class="cat-tabs">
             ${cats.map(c => `<button class="cat-tab ${activeCat === c ? 'active' : ''}" type="button" onclick="selectClientCategory('${c}')">${c}</button>`).join('')}
           </div>
@@ -1793,18 +1990,18 @@
             const heads = (t.headAssetIds || []).map(getAssetById).filter(Boolean);
             const tail = getAssetById(t.tailAssetId);
             return `
-              <div class="tpl-card ${t.id === state.clientSession.selectedTemplateId ? 'active' : ''}" onclick="openClientTemplate('${t.id}')">
-                <div style="display:flex;justify-content:space-between;align-items:center;">
-                  <strong style="font-size:15px;">${t.name}</strong>
-                  <span class="badge badge-blue">${t.category}</span>
-                </div>
-                <div class="strip-thumbs">
-                  ${heads.map(a => `<img class="strip-thumb" ${assetImageSource(a)} />`).join('')}
-                  <span style="font-size:12px;font-weight:700;color:var(--primary);">[换${t.middleCount}张]</span>
-                  ${tail ? `<img class="strip-thumb" ${assetImageSource(tail)} />` : ''}
-                </div>
-                <div style="font-size:12px;color:var(--text-muted);">首${heads.length}固定 · 尾1固定 · 动态池 ${getTemplatePoolAssets(t).length} 张</div>
-              </div>
+              <button type="button" class="tpl-card ${t.id === state.clientSession.selectedTemplateId ? 'active' : ''}" onclick="openClientTemplate('${t.id}')">
+                <span style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <strong style="font-size:15px;">${escapeAssetText(t.name)}</strong>
+                  <span class="badge badge-blue">${escapeAssetText(t.category)}</span>
+                </span>
+                <span class="strip-thumbs">
+                  ${heads.map(a => `<img class="strip-thumb" ${assetImageSource(a)} alt="" />`).join('')}
+                  <span style="font-size:12px;font-weight:700;color:var(--primary);">换 ${t.middleCount} 张</span>
+                  ${tail ? `<img class="strip-thumb" ${assetImageSource(tail)} alt="" />` : ''}
+                </span>
+                <span style="font-size:12px;color:var(--text-muted);">首${heads.length}固定 · 尾1固定 · 动态池 ${getTemplatePoolAssets(t).length} 张</span>
+              </button>
             `;
           }).join('')}
         </div>
@@ -1842,14 +2039,14 @@
             </div>
             <div class="collage-row" style="grid-template-columns:repeat(${mids.length === 4 ? 2 : Math.min(3, mids.length || tpl.middleCount)},1fr);">
               ${mids.length ? mids.map((a, i) => `<div class="collage-slot"><img ${assetImageSource(a)} /><span class="collage-slot-tag mid">中${i+1}·已换</span></div>`).join('')
-                : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;">待生成中间图 ${i+1}</div>`).join('')}
+                : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot client-slot-placeholder">待生成中间图 ${i+1}</div>`).join('')}
             </div>
             ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img ${assetImageSource(tail)} /><span class="collage-slot-tag">尾图·锁定</span></div></div>` : ''}
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
-            <button class="btn btn-primary btn-lg" type="button" onclick="generateClientCollage(false)">一键生成拼图</button>
-            <button class="btn btn-outline btn-lg" type="button" onclick="generateClientCollage(true)">换一批中间图</button>
-            ${rec ? `<button class="btn btn-success btn-lg" type="button" onclick="exportCollageHd('${rec.id}')">导出高清到相册</button>` : ''}
+            <button class="btn btn-primary btn-lg client-generate" data-generate type="button" onclick="generateClientCollage(false, this)">一键生成拼图</button>
+            <button class="btn btn-outline btn-lg" data-generate type="button" onclick="generateClientCollage(true, this)">换一批中间图</button>
+            ${rec ? `<button class="btn btn-lg client-export" type="button" onclick="exportCollageHd('${rec.id}', this)">导出高清拼图</button>` : ''}
           </div>
         </div>
       `;
@@ -1879,26 +2076,31 @@
 
     const sharedLibraryReady = loadSharedRotationLibrary();
 
-    window.generateClientCollage = async (isShuffle) => {
+    window.generateClientCollage = async (isShuffle, trigger) => {
       if (isClientBusy) return;
       isClientBusy = true;
-      await sharedLibraryReady;
-      const cardCheck = validateCardKey(state.auth?.clientCardCode);
-      if (!cardCheck.ok) {
-        isClientBusy = false;
-        showToast(cardCheck.msg, 'error');
-        state.auth.clientCardCode = null;
-        saveState(); renderMode(); return;
-      }
-      const tpl = getClientActiveTemplate();
-      if (!tpl) {
-        isClientBusy = false;
-        return showToast('暂无已发布模板', 'warning');
-      }
-      setTimeout(() => {
+      const controls = [...document.querySelectorAll('#clientBody [data-generate]')];
+      const originalLabel = trigger?.textContent;
+      if (trigger) trigger.textContent = isShuffle ? '换图中…' : '生成中…';
+      for (const button of controls) button.disabled = true;
+      clientMotion.burst(trigger, false);
+      const selectedId = getClientActiveTemplate()?.id;
+      try {
+        await sharedLibraryReady;
+        await new Promise(resolve => setTimeout(resolve, state.settings.debounceMs || 300));
+        if (isAdminRoute() || getClientActiveTemplate()?.id !== selectedId) return;
+        const cardCheck = validateCardKey(state.auth?.clientCardCode);
+        if (!cardCheck.ok) {
+          showToast(cardCheck.msg, 'error');
+          state.auth.clientCardCode = null;
+          saveState();
+          renderMode();
+          return;
+        }
+        const tpl = getClientActiveTemplate();
+        if (!tpl) return showToast('暂无已发布模板', 'warning');
         const midIds = pickMiddleAssets(tpl, tpl.middleCount);
         if (midIds.length !== tpl.middleCount) {
-          isClientBusy = false;
           return showToast(`轮换素材不足，请导入至少 ${tpl.middleCount} 张符合模板的照片`, 'warning');
         }
         const rec = {
@@ -1915,13 +2117,16 @@
         state.clientSession.currentRecordId = rec.id;
         cardCheck.card.usedCount = (cardCheck.card.usedCount || 0) + 1;
         saveState();
-        isClientBusy = false;
-        showToast(isShuffle ? '已为您防同质化更换中间图！' : '拼图生成成功！', 'success');
+        showToast(isShuffle ? '已更换中间图' : '拼图生成成功', 'success');
         renderClientPortal();
-      }, state.settings.debounceMs || 300);
+      } finally {
+        isClientBusy = false;
+        if (trigger) trigger.textContent = originalLabel;
+        for (const button of controls) button.disabled = false;
+      }
     };
 
-    window.exportCollageHd = async (recId) => {
+    window.exportCollageHd = async (recId, trigger) => {
       const rec = state.records.find(r => r.id === recId); if (!rec) return;
       const canvas = document.createElement('canvas');
       canvas.width = 1080; canvas.height = 1920;
@@ -1967,15 +2172,179 @@
       }
 
       const link = document.createElement('a');
-      link.download = `智亿勇爆_${rec.templateId}_${rec.id}.png`;
+      link.download = `智勇亿燃_${rec.templateId}_${rec.id}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
-      showToast('已合成 1080×1920 高清图并开始下载！', 'success');
+      clientMotion.burst(trigger, true);
+      showToast('已开始下载 1080 × 1920 高清拼图', 'success');
     };
+
+    function createClientMotion() {
+      const scene = document.getElementById('clientAtmosphere');
+      const canvas = document.getElementById('clientAmbientCanvas');
+      const effects = document.getElementById('clientBurstCanvas');
+      const ambient = canvas.getContext('2d');
+      const overlay = effects.getContext('2d');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const compact = matchMedia('(max-width: 768px), (pointer: coarse)');
+      let active = false;
+      let running = false;
+      let frame = 0;
+      let lastDraw = 0;
+      let intro = 0;
+      let width = 0;
+      let height = 0;
+      let pointerX = 0;
+      let pointerY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+      let motes = [];
+      let bursts = [];
+
+      function sizeCanvases() {
+        if (!running) return;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        const scale = compact.matches ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+        for (const [layer, context] of [[canvas, ambient], [effects, overlay]]) {
+          layer.width = Math.round(width * scale);
+          layer.height = Math.round(height * scale);
+          context.setTransform(scale, 0, 0, scale, 0, 0);
+        }
+        motes = Array.from({ length: compact.matches ? 10 : 28 }, (_, index) => ({
+          x: Math.random(), y: Math.random(),
+          phase: Math.random() * Math.PI * 2,
+          size: index < (compact.matches ? 3 : 5) ? 15 + Math.random() * 20 : 1 + Math.random() * 2,
+          tile: index < (compact.matches ? 3 : 5)
+        }));
+      }
+
+      function drawMote(mote, now) {
+        const wave = now / 4500 + mote.phase;
+        const gather = mote.tile ? Math.max(0, 1 - (now - intro) / 1650) ** 1.5 : 0;
+        const centerX = width * (compact.matches ? .79 : .72);
+        const centerY = height * .46;
+        const orbitX = mote.tile ? centerX + Math.cos(mote.phase) * Math.min(width * .27, 340) : mote.x * width;
+        const orbitY = mote.tile ? centerY + Math.sin(mote.phase) * Math.min(height * .33, 250) : mote.y * height;
+        const x = orbitX + (centerX - orbitX) * (1 - gather) * (mote.tile ? .2 : 0)
+          + Math.sin(wave) * 19 + offsetX;
+        const y = orbitY + (centerY - orbitY) * (1 - gather) * (mote.tile ? .2 : 0)
+          + Math.cos(wave * .8) * 13 + offsetY;
+        ambient.beginPath();
+        if (mote.tile) {
+          ambient.save();
+          ambient.translate(x, y);
+          ambient.rotate(mote.phase + Math.sin(wave) * .27);
+          ambient.roundRect(-mote.size / 2, -mote.size / 2, mote.size, mote.size, 4);
+          ambient.fillStyle = '#ff614216';
+          ambient.strokeStyle = '#ff997051';
+          ambient.fill();
+          ambient.stroke();
+          ambient.restore();
+        } else {
+          ambient.globalAlpha = .33 + Math.sin(wave) * .14;
+          ambient.fillStyle = '#ff9f71';
+          ambient.arc(x, y, mote.size / 2, 0, Math.PI * 2);
+          ambient.fill();
+          ambient.globalAlpha = 1;
+        }
+      }
+
+      function draw(now) {
+        if (!running) return;
+        if (now - lastDraw >= 31) {
+          lastDraw = now;
+          offsetX += (pointerX - offsetX) * .09;
+          offsetY += (pointerY - offsetY) * .09;
+          ambient.clearRect(0, 0, width, height);
+          for (const mote of motes) drawMote(mote, now);
+        }
+        if (bursts.length) {
+          overlay.clearRect(0, 0, width, height);
+          bursts = bursts.filter(particle => now - particle.start < particle.duration);
+          for (const particle of bursts) {
+            const progress = Math.max(0, (now - particle.start) / particle.duration);
+            const move = 1 - (1 - progress) ** 2;
+            overlay.globalAlpha = (1 - progress) ** 1.4;
+            overlay.fillStyle = particle.color;
+            overlay.beginPath();
+            overlay.arc(particle.x + particle.dx * move, particle.y + particle.dy * move,
+              particle.radius * (1 - progress * .5), 0, Math.PI * 2);
+            overlay.fill();
+          }
+          overlay.globalAlpha = 1;
+        }
+        frame = requestAnimationFrame(draw);
+      }
+
+      function syncMotion() {
+        document.body.classList.toggle('client-motion-paused', document.hidden);
+        const canAnimate = Boolean(active && !document.hidden && !reduced.matches && ambient && overlay);
+        if (canAnimate === running) return;
+        running = canAnimate;
+        effects.classList.toggle('hidden', !running);
+        if (running) {
+          intro = performance.now();
+          sizeCanvases();
+          frame = requestAnimationFrame(draw);
+        } else {
+          cancelAnimationFrame(frame);
+          ambient?.clearRect(0, 0, width, height);
+          overlay?.clearRect(0, 0, width, height);
+          bursts = [];
+        }
+      }
+
+      document.addEventListener('visibilitychange', syncMotion);
+      reduced.addEventListener('change', syncMotion);
+      compact.addEventListener('change', () => {
+        pointerX = 0;
+        pointerY = 0;
+        sizeCanvases();
+      });
+      window.addEventListener('resize', sizeCanvases, { passive: true });
+      window.addEventListener('pointermove', event => {
+        if (!running || compact.matches || event.pointerType !== 'mouse') return;
+        pointerX = (event.clientX / width - .5) * 14;
+        pointerY = (event.clientY / height - .5) * 14;
+      }, { passive: true });
+
+      return {
+        setActive(enabled) {
+          active = enabled;
+          document.body.classList.toggle('client-theme', enabled);
+          scene.classList.toggle('hidden', !enabled);
+          syncMotion();
+        },
+        burst(button, gold) {
+          if (!running || !button?.isConnected) return;
+          const rect = button.getBoundingClientRect();
+          if (rect.bottom < 0 || rect.top > height) return;
+          const count = compact.matches ? (gold ? 8 : 5) : (gold ? 15 : 11);
+          const colors = gold ? ['#ffd790', '#ffb657', '#fff0bf'] : ['#ff6555', '#ff8a52', '#ffb278'];
+          const start = performance.now();
+          for (let i = 0; i < count; i++) {
+            const angle = (i + Math.random() * .6) / count * Math.PI * 2;
+            const range = 24 + Math.random() * (gold ? 70 : 48);
+            const dx = Math.cos(angle);
+            const dy = Math.sin(angle);
+            bursts.push({
+              x: rect.left + rect.width / 2 + dx * rect.width * .43,
+              y: rect.top + rect.height / 2 + dy * rect.height * .38,
+              dx: dx * range, dy: dy * range,
+              radius: 1.2 + Math.random() * 1.8,
+              start, duration: gold ? 650 : 450, color: colors[i % colors.length]
+            });
+          }
+        }
+      };
+    }
+
+    const clientMotion = createClientMotion();
 
     renderMode();
     sharedLibraryReady.then(() => {
-      if (!isAdminRoute() && state.auth?.clientCardCode) renderClientPortal();
+      if (!isAdminRoute() && state.auth?.clientCardCode && !isClientBusy) renderClientPortal();
     });
   </script>
 </body>
