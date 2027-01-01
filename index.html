@@ -789,7 +789,6 @@
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <label for="clientTemplateSelect" class="client-template-label">选择模板</label>
         <select id="clientTemplateSelect" class="select" style="width:auto;min-width:190px;"></select>
-        <button id="clientLogoutBtn" class="btn btn-outline btn-sm" type="button">退出卡密</button>
       </div>
     </header>
     <main id="clientBody" class="client-body"></main>
@@ -1254,14 +1253,6 @@
       state.clientSession.viewLevel = 1;
       saveState();
       showToast('卡密验证成功', 'success');
-      renderMode();
-    });
-
-    document.getElementById('clientLogoutBtn').addEventListener('click', () => {
-      state.auth.clientCardCode = null;
-      state.clientSession.currentRecordId = null;
-      saveState();
-      showToast('已退出当前卡密');
       renderMode();
     });
 
