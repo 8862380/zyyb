@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>智勇亿燃 · 一键拼图</title>
+  <title>智勇亿燃</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -784,7 +784,7 @@
   <div id="clientApp" class="hidden">
     <header class="client-header">
       <div>
-        <h1 style="font-size:18px;font-weight:800;">智勇亿燃 · 一键拼图</h1>
+        <h1 style="font-size:18px;font-weight:800;">智勇亿燃</h1>
       </div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <label for="clientTemplateSelect" class="client-template-label">选择模板</label>
@@ -1193,7 +1193,7 @@
     function renderMode() {
       const adminRoute = isAdminRoute();
       clientMotion.setActive(!adminRoute);
-      document.title = adminRoute ? '智亿勇爆 · 运营工作台' : '智勇亿燃 · 一键拼图';
+      document.title = adminRoute ? '智亿勇爆 · 运营工作台' : '智勇亿燃';
       if (!adminRoute) setAdminMenuOpen(false);
       document.getElementById('adminTopBar').classList.add('hidden');
       document.getElementById('adminLoginView').classList.add('hidden');
