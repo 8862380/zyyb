@@ -440,18 +440,6 @@
       aspect-ratio: 4 / 3;
     }
     .collage-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .collage-slot-tag {
-      position: absolute;
-      top: 6px;
-      left: 6px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: 700;
-      color: #fff;
-      background: rgba(15, 23, 42, 0.78);
-    }
-    .collage-slot-tag.mid { background: rgba(37, 99, 235, 0.88); }
 
     .hidden { display: none !important; }
 
@@ -652,8 +640,6 @@
     #clientApp .badge-green { background: #473225; color: #ffdaaa; }
     #clientApp .collage-frame { background: #120b10; }
     #clientApp .collage-slot { background: #38212d; }
-    #clientApp .collage-slot-tag { background: #130a10e8; }
-    #clientApp .collage-slot-tag.mid { background: #682d40e8; }
     .client-slot-placeholder {
       display: flex;
       align-items: center;
@@ -1930,10 +1916,30 @@
       return pub.find(t => t.id === state.clientSession.selectedTemplateId) || pub[0];
     }
 
+    function clientTemplateCategory(category) {
+      return category.replace(/^cos(\d+)张$/i, '$1 张');
+    }
+
+    function clientTemplateLabels(templates) {
+      const counts = new Map();
+      for (const template of templates) {
+        counts.set(template.category, (counts.get(template.category) || 0) + 1);
+      }
+      const positions = new Map();
+      return new Map(templates.map(template => {
+        const category = template.category;
+        const position = (positions.get(category) || 0) + 1;
+        positions.set(category, position);
+        const label = clientTemplateCategory(category) + '拼图';
+        return [template.id, counts.get(category) > 1 ? `${label} · 方案 ${position}` : label];
+      }));
+    }
+
     function renderClientPortal() {
       const pubTpls = getPublishedTemplates();
+      const labels = clientTemplateLabels(pubTpls);
       const sel = document.getElementById('clientTemplateSelect');
-      sel.innerHTML = pubTpls.map(t => `<option value="${t.id}" ${t.id === state.clientSession.selectedTemplateId ? 'selected' : ''}>${t.name}</option>`).join('');
+      sel.innerHTML = pubTpls.map(t => `<option value="${t.id}" ${t.id === state.clientSession.selectedTemplateId ? 'selected' : ''}>${escapeAssetText(labels.get(t.id))}</option>`).join('');
       sel.onchange = () => {
         state.clientSession.selectedTemplateId = sel.value;
         state.clientSession.currentRecordId = null;
@@ -1944,14 +1950,14 @@
 
       const body = document.getElementById('clientBody');
       if (state.clientSession.viewLevel === 2) {
-        renderClientDetailView(body, getClientActiveTemplate());
+        renderClientDetailView(body, getClientActiveTemplate(), labels);
       } else {
-        renderClientGalleryView(body, pubTpls);
+        renderClientGalleryView(body, pubTpls, labels);
       }
       renderStoredPhotos(body);
     }
 
-    function renderClientGalleryView(body, pubTpls) {
+    function renderClientGalleryView(body, pubTpls, labels) {
       const cats = ['全部', ...Array.from(new Set(pubTpls.map(t => t.category)))];
       const activeCat = state.clientSession.selectedCategory || '全部';
       const filtered = activeCat === '全部' ? pubTpls : pubTpls.filter(t => t.category === activeCat);
@@ -1959,7 +1965,7 @@
         <div style="display:flex;flex-direction:column;gap:8px;">
           <h2 style="font-size:16px;font-weight:800;">选择拼图模板</h2>
           <div class="cat-tabs">
-            ${cats.map(c => `<button class="cat-tab ${activeCat === c ? 'active' : ''}" type="button" onclick="selectClientCategory('${c}')">${c}</button>`).join('')}
+            ${cats.map(c => `<button class="cat-tab ${activeCat === c ? 'active' : ''}" type="button" onclick="selectClientCategory('${c}')">${escapeAssetText(clientTemplateCategory(c))}</button>`).join('')}
           </div>
         </div>
         <div class="tpl-gallery">
@@ -1968,16 +1974,12 @@
             const tail = getAssetById(t.tailAssetId);
             return `
               <button type="button" class="tpl-card ${t.id === state.clientSession.selectedTemplateId ? 'active' : ''}" onclick="openClientTemplate('${t.id}')">
-                <span style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                  <strong style="font-size:15px;">${escapeAssetText(t.name)}</strong>
-                  <span class="badge badge-blue">${escapeAssetText(t.category)}</span>
-                </span>
+                <strong style="font-size:15px;">${escapeAssetText(labels.get(t.id))}</strong>
                 <span class="strip-thumbs">
                   ${heads.map(a => `<img class="strip-thumb" ${assetImageSource(a)} alt="" />`).join('')}
-                  <span style="font-size:12px;font-weight:700;color:var(--primary);">换 ${t.middleCount} 张</span>
+                  <span aria-hidden="true" style="color:var(--text-muted);">···</span>
                   ${tail ? `<img class="strip-thumb" ${assetImageSource(tail)} alt="" />` : ''}
                 </span>
-                <span style="font-size:12px;color:var(--text-muted);">首${heads.length}固定 · 尾1固定 · 动态池 ${getTemplatePoolAssets(t).length} 张</span>
               </button>
             `;
           }).join('')}
@@ -1995,7 +1997,7 @@
     };
     window.backToClientGallery = () => { state.clientSession.viewLevel = 1; saveState(); renderClientPortal(); };
 
-    function renderClientDetailView(body, tpl) {
+    function renderClientDetailView(body, tpl, labels) {
       if (!tpl) { body.innerHTML = `<div class="card">暂无已发布模板。</div>`; return; }
       const rec = state.records.find(r => r.id === state.clientSession.currentRecordId && r.templateId === tpl.id);
       const heads = (tpl.headAssetIds || []).map(getAssetById).filter(Boolean);
@@ -2004,25 +2006,24 @@
       body.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
           <div style="font-size:13px;color:var(--text-muted);">
-            <button class="btn btn-outline btn-sm" type="button" onclick="backToClientGallery()">← 返回模板类型</button>
-            <span style="margin-left:8px;">${tpl.category} / <strong>${tpl.name}</strong></span>
+            <button class="btn btn-outline btn-sm" type="button" onclick="backToClientGallery()">← 返回模板</button>
+            <strong style="margin-left:8px;">${escapeAssetText(labels.get(tpl.id))}</strong>
           </div>
-          <span class="badge badge-gray">动态池可用 ${getTemplatePoolAssets(tpl).length} 张</span>
         </div>
         <div class="collage-stage">
           <div class="collage-frame">
             <div class="collage-row" style="grid-template-columns:repeat(${heads.length || 1},1fr);">
-              ${heads.map((a, i) => `<div class="collage-slot"><img ${assetImageSource(a)} /><span class="collage-slot-tag">首图${i+1}·锁定</span></div>`).join('')}
+              ${heads.map(a => `<div class="collage-slot"><img ${assetImageSource(a)} alt="" /></div>`).join('')}
             </div>
             <div class="collage-row" style="grid-template-columns:repeat(${mids.length === 4 ? 2 : Math.min(3, mids.length || tpl.middleCount)},1fr);">
-              ${mids.length ? mids.map((a, i) => `<div class="collage-slot"><img ${assetImageSource(a)} /><span class="collage-slot-tag mid">中${i+1}·已换</span></div>`).join('')
-                : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot client-slot-placeholder">待生成中间图 ${i+1}</div>`).join('')}
+              ${mids.length ? mids.map(a => `<div class="collage-slot"><img ${assetImageSource(a)} alt="" /></div>`).join('')
+                : Array.from({ length: tpl.middleCount }).map((_, i) => `<div class="collage-slot client-slot-placeholder">待生成 ${i+1}</div>`).join('')}
             </div>
-            ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img ${assetImageSource(tail)} /><span class="collage-slot-tag">尾图·锁定</span></div></div>` : ''}
+            ${tail ? `<div class="collage-row" style="grid-template-columns:1fr;"><div class="collage-slot"><img ${assetImageSource(tail)} alt="" /></div></div>` : ''}
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
             <button class="btn btn-primary btn-lg client-generate" data-generate type="button" onclick="generateClientCollage(false, this)">一键生成拼图</button>
-            <button class="btn btn-outline btn-lg" data-generate type="button" onclick="generateClientCollage(true, this)">换一批中间图</button>
+            <button class="btn btn-outline btn-lg" data-generate type="button" onclick="generateClientCollage(true, this)">换一批照片</button>
             ${rec ? `<button class="btn btn-lg client-export" type="button" onclick="exportCollageHd('${rec.id}', this)">导出高清拼图</button>` : ''}
           </div>
         </div>
@@ -2078,7 +2079,7 @@
         if (!tpl) return showToast('暂无已发布模板', 'warning');
         const midIds = pickMiddleAssets(tpl, tpl.middleCount);
         if (midIds.length !== tpl.middleCount) {
-          return showToast(`轮换素材不足，请导入至少 ${tpl.middleCount} 张符合模板的照片`, 'warning');
+          return showToast('此模板暂时无法生成，请试试其他模板。', 'warning');
         }
         const rec = {
           id: `REC-${Date.now().toString().slice(-6)}`,
